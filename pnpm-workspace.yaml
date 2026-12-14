@@ -1,0 +1,9 @@
+allowBuilds:
+  "@ast-grep/cli": true
+  esbuild: true
+  fallow: false
+minimumReleaseAgeExclude:
+  - fallow@3.51.0
+permissions:
+  fallow:
+    skills: false

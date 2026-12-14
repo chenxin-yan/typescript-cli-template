@@ -1,0 +1,37 @@
+{
+  "name": "typescript-cli-template",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "lint": "oxlint --deny-warnings .",
+    "lint:fix": "oxlint --fix --deny-warnings .",
+    "typecheck": "tsc --noEmit",
+    "test": "pnpm test:unit",
+    "test:unit": "vitest run --project unit",
+    "fallow": "fallow --config config/.fallowrc.json",
+    "ast-grep": "ast-grep",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit",
+    "check:full": "pnpm check && pnpm fallow"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@ast-grep/cli": "0.51.3",
+    "@types/node": "26.6.11",
+    "fallow": "3.51.0",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": "26.13.1"
+  },
+  "packageManager": "pnpm@12.23.0"
+}
