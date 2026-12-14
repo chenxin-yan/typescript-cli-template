@@ -1,0 +1,102 @@
+# typescript-cli-template
+
+The CLI Template: a public starting point for command-line tools written in TypeScript (see `GLOSSARY.md` for terms such as CLI Template, CLI App, web Template, Shared file, Command, Example feature). One CLI App at the root, its code in `src/`. Decisions live in `docs/adr/`.
+
+## Stack
+
+Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `packageManager` in `package.json`), TypeScript 7 (strict), Crust for Commands (ADR 0001), Zod 4, Vitest, Oxlint (type-aware), Oxfmt, Fallow, ast-grep. Node runs the TypeScript source directly: there is no build step and no build tool (ADR 0002). Every dependency is pinned to an exact version, the same version the web Template pins when both use it. Never add ESLint, Prettier or Biome (web Template ADR 0002).
+
+## Working rules
+
+- Read existing code before adding a pattern; follow the one already there.
+- Prefer the simplest working solution. No speculative abstractions.
+- Verify behaviour with evidence (a test, a command's output, the running Command) before claiming work is done.
+- For complex tasks use separate implement, review and verify agents rather than one agent marking its own work.
+- Follow `docs/development/coding-standards.md` and `docs/development/coding-standards-repo.md`.
+
+## Scripts
+
+- Setup: install [mise](https://mise.jdx.dev/getting-started.html) and run `mise install`; it is the only supported way to get Node and pnpm. `scripts/doctor` checks the machine (mise, Node, pnpm) and prints the fix for each failure. Run it first when node or pnpm misbehaves. It is a shell script because pnpm may be the broken tool.
+- `pnpm check` while working: format check, lint, glossary check, type check and unit tests. `pnpm check:full` before opening a PR: `check`, then the integration tests and Fallow. CI runs `pnpm check:full` itself, so a step added to the script runs everywhere.
+- Mutating scripts are named apart from checks: `format`, `lint:fix`. A check never rewrites a file.
+- Run tools through their scripts, which carry the config paths (`config/`).
+- The type check, Oxlint and Oxfmt cover every TypeScript file, the scripts included, not only `src/`.
+- Run Fallow after adding, moving or deleting files or exports, and fix its findings instead of ignoring them. Use ast-grep for structural search and codebase-wide rewrites instead of regex; `pnpm lint:glossary` rejects names that use a GLOSSARY.md _Avoid_ term. See `docs/development/analysis.md`.
+- Unit tests are `*.test.ts`; integration tests are `*.integration.test.ts`.
+
+## Code organisation
+
+- The root holds only files a tool requires there. A new tool config goes in `config/` when its CLI accepts a path; editor-discovered configs (`.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`) stay at the root.
+- The root `.oxlintrc.json` and `tsconfig.json` extend `config/oxlint.base.json` and `config/tsconfig.base.json`, which are Shared files. Neither tool inherits everything: the root `.oxlintrc.json` states `env` and `ignorePatterns` in full, and the root `tsconfig.json` states `lib`, `types`, `include` and `exclude` in full, sets `module` and `moduleResolution` to `nodenext` and turns on `erasableSyntaxOnly` and `verbatimModuleSyntax` because Node runs the source (ADR 0002).
+- `src/` holds the App code, `config/` holds tool config (`.fallowrc.json`, `ast-grep/`), and `scripts/` holds the shell and TypeScript scripts.
+- One folder per Command or feature, with its Zod input schema beside it. Add a Command by copying the folder of one already there.
+- A Command is defined with Crust, the one way to define a Command (ADR 0001). It returns a discriminated-union result; one place at the entry point turns results into output and an exit code.
+- `src/lib/` holds shared helpers. Environment variables are parsed with Zod in one module there, so every variable the App reads is listed in one place.
+- A directory exists only when something lives in it.
+
+## Command conventions
+
+- Results go to stdout and diagnostics to stderr.
+- Exit code 0 is success, 1 is an expected failure, 2 is a usage error (unknown Command, missing argument, invalid flag). A Command group run with no subcommand prints help and exits 0.
+- An expected failure is returned as a result and printed without a stack trace. Only bugs throw.
+- Colour is off when stdout is not a terminal or `NO_COLOR` is set.
+
+## Shared files
+
+The paths below are copied unchanged from the web Template (`typescript-app-template`). Never edit one here: change it in the web Template first, then copy it again. Where this repository needs something a Shared file lacks, it adds a file of its own beside it.
+
+| Shared file                                                     | This repository's own part                                        |
+| --------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `config/oxlint.base.json`                                       | `.oxlintrc.json`                                                  |
+| `config/tsconfig.base.json`                                     | `tsconfig.json`                                                   |
+| `scripts/doctor`                                                | `scripts/doctor-repo` (sourced when present; not needed so far)   |
+| `scripts/worktree-new`                                          | `scripts/worktree-new-repo` (run when present; not needed so far) |
+| `docs/development/coding-standards.md`                          | `docs/development/coding-standards-repo.md`                       |
+| `docs/agents/` (every file)                                     | `AGENTS.md`                                                       |
+| `.claude/agents/`, `.claude/hooks/`, `.claude/settings.json`    | none                                                              |
+| `mise.toml`, `.worktreeinclude`, `config/ast-grep/sgconfig.yml` | none                                                              |
+
+Not shared, and kept in step with the web Template by hand: `.oxfmtrc.json`, `.gitignore` (the block above the web Template's "Web app only" marker), `config/.fallowrc.json`, `config/ast-grep/rules/` (the glossary rule holds this repository's own avoided terms), `docs/development/worktrees.md` and `docs/development/analysis.md`.
+
+## Testing
+
+- Test behaviour through public seams. The main seam is the process boundary: an integration test starts the real Command as a subprocess in a temporary directory and asserts on stdout, stderr, the exit code and the files it leaves. Pure functions get plain Vitest unit tests.
+- No mocks. Nothing inside the process is mocked or injected.
+- A test states what a user of the Command observes. It does not assert on which internal function ran or on the framework's parsed-argument objects, so it survives a change of framework.
+- Write the test first and watch it fail.
+- The hooks under `.claude/hooks/` keep the tests they have in the web Template; the unit tests run them.
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in this repo's GitHub Issues (via `gh`). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Worktrees
+
+Feature work happens in a git worktree, one issue per worktree, so the Integration checkout stays on a clean `main`. This is mandatory.
+
+- **Create**: `scripts/worktree-new <issue> <slug>` makes `.claude/worktrees/<issue>-<slug>` on branch `<issue>-<slug>` from `origin/main`, copies the gitignored files listed in `.worktreeinclude`, installs dependencies and runs `scripts/doctor`. The full create-to-remove workflow is in `docs/development/worktrees.md`. Worktree subagents (`isolation: "worktree"`) get a folder Claude Code picks; see `docs/agents/delegation.md`.
+- **Finish**: push the branch and open a PR whose body says `Closes #<issue>`. There are no release labels.
+- **Clean up** after merge: `git worktree remove .claude/worktrees/<name>`, then delete the branch.
+- **Implementing** one issue with `/implement`: first run `scripts/worktree-new <issue> <slug>` and work inside that worktree, even though the skill says to commit to the current branch. Then follow the steps in `docs/agents/delegation.md` ("A single issue").
+- **Orchestrating** a spec's tickets in parallel: run `/implement-spec`, with the repo specifics in `docs/agents/delegation.md`.
+
+## Role agents
+
+Subagents use the role agents in `.claude/agents/` (explorer, implementer, merger, reviewer), which set their models; a `PreToolUse` hook enforces this. See `docs/agents/delegation.md`.
+
+## More detail
+
+- `docs/development/coding-standards.md` and `coding-standards-repo.md`: the coding standards `/code-review` checks against; the second holds the ones only this repository needs.
+- `docs/development/worktrees.md`: the worktree workflow, from create to clean up.
+- `docs/development/analysis.md`: Fallow, ast-grep and the glossary rule.
+- `docs/adr/`: architecture decisions.

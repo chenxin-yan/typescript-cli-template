@@ -9,13 +9,14 @@
     "format:check": "oxfmt --check .",
     "lint": "oxlint --deny-warnings .",
     "lint:fix": "oxlint --fix --deny-warnings .",
+    "lint:glossary": "ast-grep scan -c config/ast-grep/sgconfig.yml",
     "typecheck": "tsc --noEmit",
     "test": "pnpm test:unit && pnpm test:integration",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "fallow": "fallow --config config/.fallowrc.json",
     "ast-grep": "ast-grep",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit",
+    "check": "pnpm format:check && pnpm lint && pnpm lint:glossary && pnpm typecheck && pnpm test:unit",
     "check:full": "pnpm check && pnpm test:integration && pnpm fallow"
   },
   "dependencies": {

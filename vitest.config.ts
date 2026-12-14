@@ -4,6 +4,8 @@ const exclude = ["node_modules/**", ".claude/worktrees/**"];
 
 export default defineConfig({
   test: {
+    // `projects` is Vitest's option name.
+    // ast-grep-ignore: glossary-avoided-terms
     projects: [
       {
         test: {
