@@ -53,24 +53,29 @@ Both take `--dir <directory>` in place of `~/.local/bin` (`pnpm install:bin --di
 
 ## Scripts
 
-| Script                           | Does                                                        |
-| -------------------------------- | ----------------------------------------------------------- |
-| `pnpm install:bin`               | Link the command into `~/.local/bin` (`--dir` to change)    |
-| `pnpm uninstall:bin`             | Remove that link (`--dir` to change)                        |
-| `pnpm check`                     | Format check, lint, glossary check, typecheck, unit tests   |
-| `pnpm check:full`                | `check`, integration tests, Fallow, before a pull request   |
-| `pnpm format`, `pnpm lint:fix`   | Rewrite files (the checks never do)                         |
-| `pnpm format:check`, `pnpm lint` | Check the format and the lint rules without changing a file |
-| `pnpm lint:glossary`             | Reject names that use a term `GLOSSARY.md` says to avoid    |
-| `pnpm typecheck`                 | Type-check every TypeScript file, the scripts included      |
-| `pnpm test`                      | The unit tests, then the integration tests                  |
-| `pnpm test:unit`                 | Unit tests (Vitest, `*.test.ts`)                            |
-| `pnpm test:integration`          | The real command as a subprocess (`*.integration.test.ts`)  |
-| `pnpm fallow`, `pnpm ast-grep`   | Code analysis                                               |
+| Script                           | Does                                                          |
+| -------------------------------- | ------------------------------------------------------------- |
+| `pnpm install:bin`               | Link the command into `~/.local/bin` (`--dir` to change)      |
+| `pnpm uninstall:bin`             | Remove that link (`--dir` to change)                          |
+| `pnpm check`                     | Format check, lint, glossary check, typecheck, unit tests     |
+| `pnpm check:full`                | `check`, integration tests, Fallow, before a pull request     |
+| `pnpm check:shared`              | Template only: compare the Shared files with the web Template |
+| `pnpm format`, `pnpm lint:fix`   | Rewrite files (the checks never do)                           |
+| `pnpm format:check`, `pnpm lint` | Check the format and the lint rules without changing a file   |
+| `pnpm lint:glossary`             | Reject names that use a term `GLOSSARY.md` says to avoid      |
+| `pnpm typecheck`                 | Type-check every TypeScript file, the scripts included        |
+| `pnpm test`                      | The unit tests, then the integration tests                    |
+| `pnpm test:unit`                 | Unit tests (Vitest, `*.test.ts`)                              |
+| `pnpm test:integration`          | The real command as a subprocess (`*.integration.test.ts`)    |
+| `pnpm fallow`, `pnpm ast-grep`   | Code analysis                                                 |
 
 ## Shared configuration
 
-The Shared files are copied unchanged from `typescript-app-template`: the two config bases, `config/ast-grep/sgconfig.yml`, `scripts/doctor`, `scripts/worktree-new`, `mise.toml`, the shared coding standards and the agent workspace (`docs/agents/`, `.claude/`, `.worktreeinclude`). `AGENTS.md` lists every one. Do not edit them here: change them there first. The root `.oxlintrc.json` and `tsconfig.json` extend the two bases and hold what only a command-line tool needs.
+The Shared files are copied unchanged from `typescript-app-template`: the two config bases, `config/ast-grep/sgconfig.yml`, `scripts/doctor`, `scripts/worktree-new`, `mise.toml`, the shared coding standards and the agent workspace (`docs/agents/`, `.claude/`, `.worktreeinclude`). `AGENTS.md` lists every one. A Shared file is never edited here: change it there first, then copy it again. The root `.oxlintrc.json` and `tsconfig.json` extend the two bases and hold what only a command-line tool needs.
+
+Not shared, and kept in step by hand: `README.md`, `AGENTS.md`, `CLAUDE.md`, `GLOSSARY.md`, `package.json`, the lockfile, the CI workflow, `vitest.config.ts`, the ADRs, `.oxfmtrc.json`, `.gitignore`, `config/.fallowrc.json`, `config/ast-grep/rules/`, `docs/development/worktrees.md` and `docs/development/analysis.md`.
+
+`scripts/template/shared-files.json` is the manifest: the Shared file paths and the full hash of the `typescript-app-template` commit they were copied from. `pnpm check:shared` compares the working tree with that commit and fails, naming each file, when one differs or is missing on either side. It reads the public GitHub repository by default; `pnpm check:shared --source <path>` reads a local checkout instead (the commit must be in it). It needs only Node, no installed dependencies. Everything under `scripts/template/` is Template-only: a CLI App generated from this template does not keep it.
 
 ## CI
 
