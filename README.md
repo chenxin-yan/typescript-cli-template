@@ -38,10 +38,25 @@ Run `pnpm check:full` before opening a pull request.
 
 `slug` is the Example feature. Each Command has a folder of its own under its feature (`src/features/slug/make/`) holding the Command and its input schema. A Command returns a result (`src/lib/command-result.ts`) and prints nothing itself: `src/cli.ts` writes results to stdout with exit code 0 and expected failures to stderr with exit code 1. Exit code 2 is a usage error.
 
+## Install on your PATH
+
+```sh
+pnpm install:bin     # links ~/.local/bin/<command> to src/cli.ts
+pnpm uninstall:bin   # removes that link, and only that link
+```
+
+Both take `--dir <directory>` in place of `~/.local/bin` (`pnpm install:bin --dir /some/dir`). The command name is read from `bin` in `package.json`. Running install twice, or uninstall with nothing installed, changes nothing and says so; a file at the target that the script did not create is never replaced or removed. `~/.local/bin` must be on your `PATH`. The install is a symlink, and ADR 0002 sets three conditions for it:
+
+- The clone stays where it is, with its dependencies installed. The command is the clone.
+- The command runs on the `node` found on `PATH` where you run it, the machine's default Node, not the version this repository pins. That Node must strip types.
+- Installing from a registry is not supported: Node refuses to strip types under `node_modules`.
+
 ## Scripts
 
 | Script                           | Does                                                        |
 | -------------------------------- | ----------------------------------------------------------- |
+| `pnpm install:bin`               | Link the command into `~/.local/bin` (`--dir` to change)    |
+| `pnpm uninstall:bin`             | Remove that link (`--dir` to change)                        |
 | `pnpm check`                     | Format check, lint, glossary check, typecheck, unit tests   |
 | `pnpm check:full`                | `check`, integration tests, Fallow, before a pull request   |
 | `pnpm format`, `pnpm lint:fix`   | Rewrite files (the checks never do)                         |
