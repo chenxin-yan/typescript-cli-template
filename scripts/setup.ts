@@ -63,7 +63,7 @@ export function parseAppName(input: string): AppName {
 }
 
 /** The committed record of a setup. */
-export type SetupRecord = { name: string };
+type SetupRecord = { name: string };
 
 /** Reads the setup record file's text; null when it is not a valid record. */
 export function parseSetupRecord(text: string): SetupRecord | null {
@@ -96,6 +96,27 @@ export function renameInText(text: string, name: string): { text: string; change
 
 type Removal = { ok: true; text: string; removed: number } | { ok: false; error: string };
 
+type Regions = { ok: true; ranges: [number, number][] } | { ok: false; error: string };
+
+/** The `[start, end]` line indexes of each marked region, or the first marker out of place. */
+function findRegions(lines: readonly string[]): Regions {
+  const ranges: [number, number][] = [];
+  let start: number | null = null;
+  for (const [index, line] of lines.entries()) {
+    if (line.includes(START)) {
+      if (start !== null)
+        return { ok: false, error: `line ${index + 1}: ${START} inside a region.` };
+      start = index;
+    } else if (line.includes(END)) {
+      if (start === null) return { ok: false, error: `line ${index + 1}: ${END} without a start.` };
+      ranges.push([start, index]);
+      start = null;
+    }
+  }
+  if (start !== null) return { ok: false, error: `${START} without an end.` };
+  return { ok: true, ranges };
+}
+
 /**
  * Removes every region from a line containing `template-only:start` to a line containing
  * `template-only:end`, both lines included. When a region sat between two blank lines, one of them
@@ -103,37 +124,15 @@ type Removal = { ok: true; text: string; removed: number } | { ok: false; error:
  */
 export function removeTemplateOnly(text: string): Removal {
   const lines = text.split("\n");
-  const kept: string[] = [];
-  let removed = 0;
-  let open = false;
-  let dropBlank = false;
-  let skipBlank = false;
-  for (const [index, line] of lines.entries()) {
-    const number = index + 1;
-    if (line.includes(START)) {
-      if (open) return { ok: false, error: `line ${number}: ${START} inside a region.` };
-      open = true;
-      dropBlank = kept.at(-1) === "";
-    }
-    if (open) {
-      removed += 1;
-      if (line.includes(END)) {
-        open = false;
-        skipBlank = dropBlank;
-      }
-      continue;
-    }
-    if (line.includes(END)) return { ok: false, error: `line ${number}: ${END} without a start.` };
-    if (skipBlank && line === "") {
-      removed += 1;
-      skipBlank = false;
-      continue;
-    }
-    skipBlank = false;
-    kept.push(line);
+  const found = findRegions(lines);
+  if (!found.ok) return found;
+  const dropped = new Set<number>();
+  for (const [start, end] of found.ranges) {
+    for (let index = start; index <= end; index += 1) dropped.add(index);
+    if (lines[start - 1] === "" && lines[end + 1] === "") dropped.add(end + 1);
   }
-  if (open) return { ok: false, error: `${START} without an end.` };
-  return { ok: true, text: kept.join("\n"), removed };
+  const kept = lines.filter((_, index) => !dropped.has(index));
+  return { ok: true, text: kept.join("\n"), removed: dropped.size };
 }
 
 type PackageEdit = { ok: true; text: string; removed: string[] } | { ok: false; error: string };
