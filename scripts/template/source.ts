@@ -1,6 +1,7 @@
 // Template-only: the web Template as a source of Shared files. It is either the public GitHub
 // repository or a local checkout given by path; both are read through git at one commit, so the
-// files seen are the commit's, never a working tree's uncommitted edits.
+// files seen are the commit's, never a working tree's uncommitted edits. A branch name (the drift
+// check reads `main`) is resolved to its commit once, when the source is opened.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,6 +14,8 @@ export type SourceLocation =
 type SourceFile = { path: string; executable: boolean };
 
 export type Source = {
+  /** The full commit the source was opened at, whether it was given as a commit or a branch name. */
+  commit: string;
   /** Every file the commit holds at `entry`: the file itself, or all files under a `dir/` entry. */
   list(entry: string): SourceFile[];
   /** A file's bytes at the commit. */
@@ -39,6 +42,7 @@ function failure(error: unknown): string {
 
 function sourceOf(dir: string, commit: string, close: () => void): Source {
   return {
+    commit,
     list(entry) {
       const output = git(dir, ["ls-tree", "-r", "-z", commit, "--", entry]).toString();
       return output
@@ -56,15 +60,18 @@ function sourceOf(dir: string, commit: string, close: () => void): Source {
   };
 }
 
-/** Opens the web Template at `commit`. The only call here that can reach the network is the GitHub one. */
-export function openSource(location: SourceLocation, commit: string): OpenResult {
+/** Opens the web Template at `ref`, a commit or a branch name. The only call here that can reach the network is the GitHub one. */
+export function openSource(location: SourceLocation, ref: string): OpenResult {
   if (location.kind === "local") {
+    let commit;
     try {
-      git(location.path, ["cat-file", "-e", `${commit}^{commit}`]);
+      commit = git(location.path, ["rev-parse", "--verify", `${ref}^{commit}`])
+        .toString()
+        .trim();
     } catch (error) {
       return {
         ok: false,
-        error: `commit ${commit} is not in ${location.path}: ${failure(error)}`,
+        error: `commit ${ref} is not in ${location.path}: ${failure(error)}`,
       };
     }
     return { ok: true, source: sourceOf(location.path, commit, () => {}) };
@@ -72,6 +79,7 @@ export function openSource(location: SourceLocation, commit: string): OpenResult
 
   const dir = mkdtempSync(join(tmpdir(), "web-template-"));
   const close = () => rmSync(dir, { recursive: true, force: true });
+  let commit;
   try {
     git(dir, ["init", "--quiet"]);
     git(dir, [
@@ -79,13 +87,14 @@ export function openSource(location: SourceLocation, commit: string): OpenResult
       "--quiet",
       "--depth=1",
       `https://github.com/${location.repository}.git`,
-      commit,
+      ref,
     ]);
+    commit = git(dir, ["rev-parse", "--verify", "FETCH_HEAD^{commit}"]).toString().trim();
   } catch (error) {
     close();
     return {
       ok: false,
-      error: `cannot fetch commit ${commit} from github.com/${location.repository}: ${failure(error)}`,
+      error: `cannot fetch commit ${ref} from github.com/${location.repository}: ${failure(error)}`,
     };
   }
   return { ok: true, source: sourceOf(dir, commit, close) };

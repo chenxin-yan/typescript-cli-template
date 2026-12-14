@@ -60,6 +60,7 @@ Both take `--dir <directory>` in place of `~/.local/bin` (`pnpm install:bin --di
 | `pnpm check`                     | Format check, lint, glossary check, typecheck, unit tests     |
 | `pnpm check:full`                | `check`, integration tests, Fallow, before a pull request     |
 | `pnpm check:shared`              | Template only: compare the Shared files with the web Template |
+| `pnpm check:drift`               | Template only: compare with the web Template's `main`         |
 | `pnpm format`, `pnpm lint:fix`   | Rewrite files (the checks never do)                           |
 | `pnpm format:check`, `pnpm lint` | Check the format and the lint rules without changing a file   |
 | `pnpm lint:glossary`             | Reject names that use a term `GLOSSARY.md` says to avoid      |
@@ -80,3 +81,5 @@ Not shared, and kept in step by hand: `README.md`, `AGENTS.md`, `CLAUDE.md`, `GL
 ## CI
 
 `.github/workflows/ci.yml` runs on pull requests and pushes to `main`: a frozen-lockfile install, then `pnpm check:full`, the same gate as local work. Its `labels` job creates the triage labels on every push to `main`.
+
+`pnpm check:drift` is the check the scheduled `Drift` workflow runs (`.github/workflows/drift.yml`, daily and by hand, only in the CLI Template, no secret beyond the default token). It compares the Shared files with the web Template's `main`, not the manifest's commit, and compares the exact versions of every dependency both `package.json` files list plus the Node and pnpm pins (`mise.toml`, `engines.node`, `packageManager`). A dependency only one template lists is not drift. It names each differing file and each differing version with both values, and exits 1 on any difference. On failure the workflow opens one issue, `Drift from the web Template`, and a later failure rewrites that issue's body instead of opening another; it does not close the issue when drift is gone. `--source <path>` reads a local checkout, and `--ref <branch>` a branch other than `main`. Both are Template-only.
