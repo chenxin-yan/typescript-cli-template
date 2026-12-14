@@ -1,6 +1,11 @@
 import { defineConfig } from "vitest/config";
 
 const exclude = ["node_modules/**", ".claude/worktrees/**"];
+const unitExclude = [...exclude, "**/*.integration.test.ts"];
+// template-only:start
+// Fresh-copy tests are slow: only the setup project runs them.
+unitExclude.push("**/*.setup.test.ts");
+// template-only:end
 
 export default defineConfig({
   test: {
@@ -12,13 +17,7 @@ export default defineConfig({
           name: "unit",
           // Matches the hook tests under `.claude/hooks/` as well as the App's own.
           include: ["**/*.test.ts"],
-          exclude: [
-            ...exclude,
-            "**/*.integration.test.ts",
-            // template-only:start
-            "**/*.setup.test.ts",
-            // template-only:end
-          ],
+          exclude: unitExclude,
         },
       },
       // template-only:start
