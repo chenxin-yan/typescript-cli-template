@@ -69,7 +69,7 @@ describe("the Template-name guard", () => {
     expect(result.err).not.toContain(`${CI}:2:`);
   });
 
-  it("exempts no other file, Shared files included", () => {
+  it("exempts no other file, docs/agents included", () => {
     const result = guard({ "docs/agents/domain.md": `${TEMPLATE_NAME}\n` });
     expect(result.status).toBe(1);
   });
