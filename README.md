@@ -60,6 +60,7 @@ Both take `--dir <directory>` in place of `~/.local/bin` (`pnpm install:bin --di
 | `pnpm check`                     | Format check, lint, glossary check, typecheck, unit tests     |
 | `pnpm check:full`                | `check`, integration tests, Fallow, before a pull request     |
 | `pnpm check:shared`              | Template only: compare the Shared files with the web Template |
+| `pnpm sync:shared`               | Template only, rewrites files: copy the Shared files again    |
 | `pnpm format`, `pnpm lint:fix`   | Rewrite files (the checks never do)                           |
 | `pnpm format:check`, `pnpm lint` | Check the format and the lint rules without changing a file   |
 | `pnpm lint:glossary`             | Reject names that use a term `GLOSSARY.md` says to avoid      |
@@ -75,7 +76,17 @@ The Shared files are copied unchanged from `typescript-app-template`: the two co
 
 Not shared, and kept in step by hand: `README.md`, `AGENTS.md`, `CLAUDE.md`, `GLOSSARY.md`, `package.json`, the lockfile, the CI workflow, `vitest.config.ts`, the ADRs, `.oxfmtrc.json`, `.gitignore`, `config/.fallowrc.json`, `config/ast-grep/rules/`, `docs/development/worktrees.md` and `docs/development/analysis.md`.
 
-`scripts/template/shared-files.json` is the manifest: the Shared file paths and the full hash of the `typescript-app-template` commit they were copied from. `pnpm check:shared` compares the working tree with that commit and fails, naming each file, when one differs or is missing on either side. It reads the public GitHub repository by default; `pnpm check:shared --source <path>` reads a local checkout instead (the commit must be in it). It needs only Node, no installed dependencies. Everything under `scripts/template/` is Template-only: a CLI App generated from this template does not keep it.
+`scripts/template/shared-files.json` is the manifest: the Shared file paths and the full hash of the `typescript-app-template` commit they were copied from. `pnpm check:shared` compares the working tree with that commit and fails, naming each file, when one differs or is missing on either side. It reads the public GitHub repository by default; `pnpm check:shared --source <path>` reads a local checkout instead (the commit must be in it). It needs only Node, no installed dependencies. `--working-tree` (with `--source`) compares against the checkout's files on disk instead of a commit.
+
+### Taking a web Template change
+
+1. Make and merge the change in `typescript-app-template`.
+2. Run `pnpm sync:shared --commit <full hash of the web Template commit>`. It copies every manifest path from that commit, deletes a file the web Template no longer has under a shared folder, rewrites the manifest's `commit` and prints each file it changed. A manifest path the web Template lacks at that commit is an error that names the path and changes nothing. Use `--source <path>` to read a local checkout (then `--commit` may be any revision in it); GitHub needs the full hash.
+3. Run `pnpm check:shared` (it must pass), review `git diff`, and update the parts kept by hand if the change calls for it.
+
+To try an uncommitted web Template change in both templates, run `pnpm sync:shared --source <path>` with no `--commit`: it copies the checkout's files as they are on disk and records the checkout's `HEAD` in the manifest, which is the commit the edit sits on, not one that holds it. Check it with `pnpm check:shared --source <path> --working-tree`; the plain check fails until the change is committed there and synced again by commit. Do not commit a manifest recorded this way.
+
+Everything under `scripts/template/` is Template-only: a CLI App generated from this template does not keep it.
 
 ## CI
 

@@ -59,6 +59,8 @@ The paths below are copied unchanged from the web Template (`typescript-app-temp
 
 The manifest is `scripts/template/shared-files.json`: exactly the paths above and the web Template commit the copies came from. `pnpm check:shared` compares the working tree with that commit and fails, naming each file, on any difference or any file missing on either side; `--source <path>` reads a local web Template checkout instead of GitHub. It is Template-only machinery: everything under `scripts/template/` (manifest, check, their tests and the git fixture helper) is removed together by the setup command, and uses only Node, no installed dependencies. The check is not part of `check:full`, because it reaches GitHub.
 
+To take a web Template change: merge it there, run `pnpm sync:shared --commit <full hash>` (`--source <path>` for a local checkout; with no `--commit` it copies uncommitted files and records the checkout's `HEAD`, so check it with `pnpm check:shared --source <path> --working-tree` and never commit that manifest), then `pnpm check:shared`. `sync:shared` rewrites files, so it is named apart from the checks and `check` never runs it. A manifest path missing in the source is an error that names it and changes nothing.
+
 Not shared, and kept in step with the web Template by hand: `.oxfmtrc.json`, `.gitignore` (the block above the web Template's "Web app only" marker), `config/.fallowrc.json`, `config/ast-grep/rules/` (the glossary rule holds this repository's own avoided terms), `docs/development/worktrees.md` and `docs/development/analysis.md`.
 
 ## Testing

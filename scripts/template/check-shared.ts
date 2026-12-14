@@ -21,6 +21,7 @@ try {
     options: {
       source: { type: "string" },
       root: { type: "string" },
+      "working-tree": { type: "boolean" },
     },
     strict: true,
   }));
@@ -42,10 +43,16 @@ if (!parsed.ok) {
 }
 const { manifest } = parsed;
 
-const location: SourceLocation =
-  values.source === undefined
-    ? { kind: "github", repository: manifest.repository }
-    : { kind: "local", path: values.source };
+if (values["working-tree"] === true && values.source === undefined) {
+  fail("--working-tree needs --source <path>", 2);
+}
+let location: SourceLocation = { kind: "github", repository: manifest.repository };
+if (values.source !== undefined) {
+  location = {
+    kind: values["working-tree"] === true ? "working-tree" : "local",
+    path: values.source,
+  };
+}
 const opened = openSource(location, manifest.commit);
 if (!opened.ok) {
   fail(opened.error, 1);

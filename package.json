@@ -20,6 +20,7 @@
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
     "check:shared": "node scripts/template/check-shared.ts",
+    "sync:shared": "node scripts/template/sync-shared.ts",
     "fallow": "fallow --config config/.fallowrc.json",
     "ast-grep": "ast-grep",
     "check": "pnpm format:check && pnpm lint && pnpm lint:glossary && pnpm typecheck && pnpm test:unit",
