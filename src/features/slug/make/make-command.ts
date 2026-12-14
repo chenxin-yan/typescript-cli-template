@@ -19,8 +19,18 @@ export const makeCommand = defineCommand(
           description: "Cut the Slug to at most this many characters",
         },
       })
-      .action(({ args, flags }): CommandResult => ({
-        ok: true,
-        output: slugOf(args.text, { maxLength: flags["max-length"] }),
-      })),
+      .action(({ args, flags }): CommandResult => {
+        const maxLength = flags["max-length"];
+        const slug = slugOf(args.text, { maxLength });
+        const fullLength = slugOf(args.text).length;
+        // The Slug is the result (stdout); that it was cut is a diagnostic (stderr), so a script
+        // reading stdout gets the Slug alone.
+        return slug.length < fullLength
+          ? {
+              ok: true,
+              output: slug,
+              diagnostic: `Cut to at most ${maxLength} characters; the full Slug has ${fullLength}.`,
+            }
+          : { ok: true, output: slug };
+      }),
 );

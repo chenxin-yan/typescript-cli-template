@@ -31,15 +31,25 @@ Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `package
 - `src/` holds the App code, `config/` holds tool config (`.fallowrc.json`, `ast-grep/`), and `scripts/` holds the shell and TypeScript scripts.
 - One folder per Command or feature, with its Zod input schema beside it. Add a Command by copying the folder of one already there.
 - A Command is defined with Crust, the one way to define a Command (ADR 0001). It returns a discriminated-union result; one place at the entry point turns results into output and an exit code.
-- `src/lib/` holds shared helpers. Environment variables are parsed with Zod in one module there, so every variable the App reads is listed in one place.
+- `src/lib/` holds shared helpers. Environment variables are parsed with Zod in `src/lib/env.ts`, the only module that reads `process.env` (a unit test fails on another), so every variable the App reads is listed in one place.
 - A directory exists only when something lives in it.
 
 ## Command conventions
 
-- Results go to stdout and diagnostics to stderr.
+- Results go to stdout and diagnostics to stderr. A Command returns a `CommandResult` (`src/lib/command-result.ts`): `{ ok: true, output, diagnostic? }` writes `output` to stdout and the optional `diagnostic` (a warning, a note on how the result was made) to stderr; `{ ok: false, message }` writes `message` to stderr alone. `src/cli.ts` is the one place that turns a result into output and an exit code.
 - Exit code 0 is success, 1 is an expected failure, 2 is a usage error (unknown Command, missing argument, invalid flag). A Command group run with no subcommand prints help and exits 0.
+- A usage error prints one line (`Error: ...`), a blank line and the help of the Command it was meant for, all on stderr (`src/lib/usage-errors.ts`).
 - An expected failure is returned as a result and printed without a stack trace. Only bugs throw.
-- Colour is off when stdout is not a terminal or `NO_COLOR` is set.
+- Colour is off when stdout is not a terminal or `NO_COLOR` is set. Crust's help and the usage on a usage error follow it; bold and dim text remain in a terminal under `NO_COLOR`, which is not a colour.
+
+## Removing the Example feature
+
+The Example feature is `src/features/slug/` (the `slug` group with its `make` and `check` Commands, the Slug function and their tests). To start a CLI App clean, after reading it:
+
+1. Delete `src/features/slug/`. Its integration tests (the usage-error and group cases) go with it.
+2. In `src/cli.ts`, delete the `slugCommand` import and the `.add(slugCommand)` call. Add your own Commands there the same way: copy a feature folder, import its group or Command and `.add(...)` it.
+3. Replace the Slug entry in `GLOSSARY.md` with your own domain object. No check fails if you forget, but the entry is stale.
+4. Run `pnpm format` (removing the `.add(...)` call leaves `src/cli.ts` formatted differently), then `pnpm check:full`. It passes with no Command: `src/cli.integration.test.ts` names none, and `src/lib/` (the result type, the usage-error report, the environment module, `run-cli.ts`) is the base your Commands use.
 
 ## Shared files
 
