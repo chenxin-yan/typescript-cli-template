@@ -23,7 +23,7 @@ All dependencies are pinned to exact versions.
 mise install
 pnpm install --frozen-lockfile
 scripts/doctor
-pnpm check      # format check, lint, typecheck, unit tests
+pnpm check      # format check, lint, glossary check, typecheck, unit tests
 ```
 
 Run `pnpm check:full` before opening a pull request.
@@ -32,17 +32,18 @@ Run `pnpm check:full` before opening a pull request.
 
 | Script                           | Does                                                        |
 | -------------------------------- | ----------------------------------------------------------- |
-| `pnpm check`                     | Format check, lint, typecheck and unit tests, while working |
+| `pnpm check`                     | Format check, lint, glossary check, typecheck, unit tests   |
 | `pnpm check:full`                | `check`, then Fallow, before a pull request                 |
 | `pnpm format`, `pnpm lint:fix`   | Rewrite files (the checks never do)                         |
 | `pnpm format:check`, `pnpm lint` | Check the format and the lint rules without changing a file |
+| `pnpm lint:glossary`             | Reject names that use a term `GLOSSARY.md` says to avoid    |
 | `pnpm typecheck`                 | Type-check every TypeScript file, the scripts included      |
 | `pnpm test`, `pnpm test:unit`    | Tests (Vitest, `*.test.ts`)                                 |
 | `pnpm fallow`, `pnpm ast-grep`   | Code analysis                                               |
 
 ## Shared configuration
 
-`config/oxlint.base.json`, `config/tsconfig.base.json`, `config/ast-grep/sgconfig.yml`, `scripts/doctor` and `mise.toml` are copied unchanged from `typescript-app-template`. Do not edit them here: change them there first. The root `.oxlintrc.json` and `tsconfig.json` extend the two bases and hold what only a command-line tool needs.
+The Shared files are copied unchanged from `typescript-app-template`: the two config bases, `config/ast-grep/sgconfig.yml`, `scripts/doctor`, `scripts/worktree-new`, `mise.toml`, the shared coding standards and the agent workspace (`docs/agents/`, `.claude/`, `.worktreeinclude`). `AGENTS.md` lists every one. Do not edit them here: change them there first. The root `.oxlintrc.json` and `tsconfig.json` extend the two bases and hold what only a command-line tool needs.
 
 ## CI
 

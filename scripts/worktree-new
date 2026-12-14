@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Create a feature worktree for an issue: scripts/worktree-new <issue-number> <slug>
+# Prints the worktree path as its last line.
+set -euo pipefail
+
+if [[ $# -ne 2 ]]; then
+  echo "usage: $0 <issue-number> <slug>" >&2
+  exit 1
+fi
+
+name="$1-$2"
+root="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+path="$root/.claude/worktrees/$name"
+
+cd "$root"
+git fetch --quiet origin
+# WORKTREE_BASE overrides the base ref, e.g. an integration branch: WORKTREE_BASE=origin/2-spec scripts/worktree-new ...
+base="${WORKTREE_BASE:-origin/$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | sed 's|^origin/||' || echo main)}"
+git worktree add --quiet -b "$name" "$path" "$base" >&2
+
+# Copy gitignored local files listed in .worktreeinclude.
+if [[ -f .worktreeinclude ]]; then
+  git ls-files --others --ignored --exclude-from=.worktreeinclude |
+    while IFS= read -r f; do
+      if git check-ignore -q -- "$f"; then
+        mkdir -p "$path/$(dirname "$f")"
+        cp -p -- "$f" "$path/$f"
+      fi
+    done
+fi
+
+# Install dependencies, then run this repo's own setup steps when it has any (scripts/worktree-new-repo).
+# If either fails, the doctor names the broken tool.
+cd "$path"
+pnpm install --frozen-lockfile >&2 || { scripts/doctor >&2; exit 1; }
+if [[ -f scripts/worktree-new-repo ]]; then
+  bash scripts/worktree-new-repo >&2 || { scripts/doctor >&2; exit 1; }
+fi
+
+# Check the machine. The path is printed either way; a failed check makes the exit status non-zero.
+# The worktree stays in place; fix the machine and rerun scripts/doctor there.
+status=0
+scripts/doctor >&2 || status=$?
+
+echo "$path"
+exit "$status"
