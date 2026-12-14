@@ -3,8 +3,13 @@
   "version": "0.0.0",
   "private": true,
   "description": "A command-line tool written in TypeScript",
+  "bin": {
+    "typescript-cli-template": "src/cli.ts"
+  },
   "type": "module",
   "scripts": {
+    "install:bin": "node scripts/install-bin.ts",
+    "uninstall:bin": "node scripts/uninstall-bin.ts",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "lint": "oxlint --deny-warnings .",

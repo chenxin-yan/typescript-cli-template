@@ -18,6 +18,7 @@ Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `package
 
 - Setup: install [mise](https://mise.jdx.dev/getting-started.html) and run `mise install`; it is the only supported way to get Node and pnpm. `scripts/doctor` checks the machine (mise, Node, pnpm) and prints the fix for each failure. Run it first when node or pnpm misbehaves. It is a shell script because pnpm may be the broken tool.
 - `pnpm check` while working: format check, lint, glossary check, type check and unit tests. `pnpm check:full` before opening a PR: `check`, then the integration tests and Fallow. CI runs `pnpm check:full` itself, so a step added to the script runs everywhere.
+- `pnpm install:bin` and `pnpm uninstall:bin` link and unlink the command under `~/.local/bin` (`--dir <directory>` to change; tests always pass a temporary one). They read the command name from `bin` in `package.json` and never touch a file they did not create (ADR 0002).
 - Mutating scripts are named apart from checks: `format`, `lint:fix`. A check never rewrites a file.
 - Run tools through their scripts, which carry the config paths (`config/`).
 - The type check, Oxlint and Oxfmt cover every TypeScript file, the scripts included, not only `src/`.
