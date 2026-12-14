@@ -10,7 +10,13 @@ This repository is the CLI Template: the public starting point CLI Apps are gene
 
 ## Stack
 
-Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `packageManager` in `package.json`), TypeScript 7 (strict), Crust for Commands (ADR 0001), Zod 4, Vitest, Oxlint (type-aware), Oxfmt, Fallow, ast-grep. Node runs the TypeScript source directly: there is no build step and no build tool (ADR 0002). Every dependency is pinned to an exact version, the same version the web Template pins when both use it. Never add ESLint, Prettier or Biome (web Template ADR 0002).
+Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `packageManager` in `package.json`), TypeScript 7 (strict), Crust for Commands (ADR 0001), Zod 4, Vitest, Oxlint (type-aware), Oxfmt, Fallow, ast-grep. Node runs the TypeScript source directly: there is no build step and no build tool (ADR 0002). Every dependency is pinned to an exact version. Never add ESLint, Prettier or Biome.
+
+<!-- template-only:start -->
+
+In the CLI Template a pinned version is the same version the web Template pins when both use it, and ESLint, Prettier and Biome are ruled out by web Template ADR 0002.
+
+<!-- template-only:end -->
 
 ## Working rules
 
@@ -101,7 +107,7 @@ Not shared, and kept in step with the web Template by hand: `.oxfmtrc.json`, `.g
 - No mocks. Nothing inside the process is mocked or injected.
 - A test states what a user of the Command observes. It does not assert on which internal function ran or on the framework's parsed-argument objects, so it survives a change of framework.
 - Write the test first and watch it fail.
-- The hooks under `.claude/hooks/` keep the tests they have in the web Template; the unit tests run them.
+- The hooks under `.claude/hooks/` keep their own tests; the unit tests run them.
 
 ## Agent skills
 
