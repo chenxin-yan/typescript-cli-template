@@ -11,7 +11,23 @@ describe("slug make", () => {
   it("cuts the Slug to --max-length characters and leaves no hyphen at the end", async () => {
     const run = await runCli(["slug", "make", "The Quick Brown Fox", "--max-length", "10"]);
 
-    expect(run).toEqual({ stdout: "the-quick\n", stderr: "", exitCode: 0 });
+    expect(run).toMatchObject({ stdout: "the-quick\n", exitCode: 0 });
+  });
+
+  it("says on stderr that it cut the Slug, keeping the Slug alone on stdout", async () => {
+    const run = await runCli(["slug", "make", "The Quick Brown Fox", "--max-length", "10"]);
+
+    expect(run).toEqual({
+      stdout: "the-quick\n",
+      stderr: "Cut to at most 10 characters; the full Slug has 19.\n",
+      exitCode: 0,
+    });
+  });
+
+  it("says nothing on stderr when the Slug fits", async () => {
+    const run = await runCli(["slug", "make", "Hello", "--max-length", "10"]);
+
+    expect(run).toEqual({ stdout: "hello\n", stderr: "", exitCode: 0 });
   });
 
   it("describes its argument and its flag under --help", async () => {
