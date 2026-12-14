@@ -1,0 +1,32 @@
+# Fails on a name this repo declares that uses a term GLOSSARY.md lists as _Avoid_: name the thing
+# with its glossary term instead. Only declarations are checked (variables, functions, parameters,
+# classes, types, properties, methods), so a library's own names (`testInfo.project`,
+# `toBeInstanceOf`) pass. Single-word terms only; src/lib/glossary-avoided-terms.test.ts keeps the
+# regex equal to the glossary's list. Silence a name you cannot change with
+# `// ast-grep-ignore: glossary-avoided-terms` on the line above it.
+id: glossary-avoided-terms
+language: tsx
+severity: error
+message: This name uses a term GLOSSARY.md says to avoid; use the glossary term.
+rule:
+  # Three spellings of a term as one word of the name: lower (projectList, my_project), Capitalised
+  # (ProjectList, appProject) and UPPER (PROJECT_LIST).
+  regex: >-
+    (?:^|[^A-Za-z])(?:boilerplate|starter|scaffold|project|service|instance)s?(?:$|[^a-z])|(?:Boilerplate|Starter|Scaffold|Project|Service|Instance)s?(?:$|[^a-z])|(?:^|[^A-Za-z])(?:BOILERPLATE|STARTER|SCAFFOLD|PROJECT|SERVICE|INSTANCE)S?(?:$|[^A-Z])
+  any:
+    - { kind: identifier, inside: { kind: variable_declarator, field: name } }
+    - { kind: identifier, inside: { kind: function_declaration, field: name } }
+    - { kind: identifier, inside: { kind: required_parameter, field: pattern } }
+    - { kind: identifier, inside: { kind: optional_parameter, field: pattern } }
+    - {
+        kind: shorthand_property_identifier_pattern,
+        inside: { kind: object_pattern, inside: { kind: required_parameter } },
+      }
+    - { kind: type_identifier, inside: { kind: class_declaration, field: name } }
+    - { kind: type_identifier, inside: { kind: type_alias_declaration, field: name } }
+    - { kind: type_identifier, inside: { kind: interface_declaration, field: name } }
+    - { kind: type_identifier, inside: { kind: type_parameter, field: name } }
+    - { kind: property_identifier, inside: { kind: property_signature, field: name } }
+    - { kind: property_identifier, inside: { kind: method_definition, field: name } }
+    - { kind: property_identifier, inside: { kind: public_field_definition, field: name } }
+    - { kind: property_identifier, inside: { kind: pair, field: key } }
