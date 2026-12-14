@@ -185,6 +185,12 @@ importers:
 
   .:
     dependencies:
+      '@crustjs/core':
+        specifier: 0.8.0
+        version: 0.8.0(typescript@7.0.2)
+      '@crustjs/extensions':
+        specifier: 0.8.0
+        version: 0.8.0(@crustjs/core@0.8.0(typescript@7.0.2))(typescript@7.0.2)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -281,6 +287,58 @@ packages:
     resolution: {integrity: sha512-fjdWDDZcTCiUYt0yrHoZNmCRAP8QHKp++xKSLr0PrMqvk/m3v+543IWVvnJ5IcY9Lp0Z7bKSjP2/APZeypT/1g==}
     engines: {node: '>= 20.0.0'}
     hasBin: true
+
+  '@crustjs/core@0.8.0':
+    resolution: {integrity: sha512-7j0VLoSEdGbdMfDgUezKs64kh+ifxt8KZnpuOHRXEHf/ceanorX2CzZEWnmru4rOZk2UT8oXU/agB5X4T6BHtQ==}
+    engines: {bun: '>=1.4.0', node: '>=24'}
+    deprecated: Install and import crustjs instead. For tooling, import from crustjs/tooling.
+    peerDependencies:
+      typescript: '>=5.9.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@crustjs/extensions@0.8.0':
+    resolution: {integrity: sha512-8mCE/Aca+3VhVnASQWB8Exh6Pw8VK2xZxx7eLKsrlL/204KQCq5TexMqpKIF8CTTdDhtANOVTNTEb7kyKf6puw==}
+    engines: {bun: '>=1.4.0', node: '>=24'}
+    deprecated: Install crustjs and import from crustjs/extensions or crustjs/extensions/prompts instead.
+    peerDependencies:
+      '@crustjs/core': ^0.8.0
+      typescript: '>=5.9.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@crustjs/prompts@0.5.0':
+    resolution: {integrity: sha512-ZfqbL4mHUnAP1gkh9/ezjehnFMZWKBTQreXS5A8ptYxPMamyyONy4fLjrxr6hIvtvUmtCPYs9ElJi/yxznq+BA==}
+    engines: {bun: '>=1.4.0', node: '>=24'}
+    peerDependencies:
+      typescript: '>=5.9.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@crustjs/store@0.7.0':
+    resolution: {integrity: sha512-ARDbrReQzMeeTlr5wblJxIcd4+cZHEob4FjCsLsWK0zl3w9+6du9ld4nQ28M04yOiOlREUidQK9gfrWa0jVl7A==}
+    engines: {bun: '>=1.4.0', node: '>=24'}
+    peerDependencies:
+      typescript: '>=5.9.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@crustjs/style@0.6.1':
+    resolution: {integrity: sha512-vmHruzxbZKQZ4ZOI7+DRhiUbyVUBqDABqBWKoH7R5xczwgHqPkpAf1ZXUCZmCBUD1YQgC58cNDhLgg2CZ8NJYg==}
+    engines: {bun: '>=1.4.0', node: '>=24'}
+    peerDependencies:
+      typescript: '>=5.9.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@crustjs/utils@0.5.1':
+    resolution: {integrity: sha512-hRgh/f3MZEWIowevdP8atFnXz+SV/rV1QevS0/SW+LcxiqM06jTKyM6G1dQsFO53+g6wyecNOsPKitfEZwDPFw==}
+    engines: {bun: '>=1.4.0', node: '>=24'}
 
   '@fallow-cli/darwin-arm64@3.51.0':
     resolution: {integrity: sha512-WNZ1SYPa6dK/Er39HAGuRO3+RJ7qXAdR4glvqkEUu46O6SACQy/Zcuk1Fg9auTdUE0VshS2QIEUdqlvhulzwbA==}
@@ -1210,6 +1268,41 @@ snapshots:
       '@ast-grep/cli-win32-arm64-msvc': 0.51.3
       '@ast-grep/cli-win32-ia32-msvc': 0.51.3
       '@ast-grep/cli-win32-x64-msvc': 0.51.3
+
+  '@crustjs/core@0.8.0(typescript@7.0.2)':
+    dependencies:
+      '@crustjs/utils': 0.5.1
+    optionalDependencies:
+      typescript: 7.0.2
+
+  '@crustjs/extensions@0.8.0(@crustjs/core@0.8.0(typescript@7.0.2))(typescript@7.0.2)':
+    dependencies:
+      '@crustjs/core': 0.8.0(typescript@7.0.2)
+      '@crustjs/prompts': 0.5.0(typescript@7.0.2)
+      '@crustjs/store': 0.7.0(typescript@7.0.2)
+      '@crustjs/style': 0.6.1(typescript@7.0.2)
+      '@crustjs/utils': 0.5.1
+    optionalDependencies:
+      typescript: 7.0.2
+
+  '@crustjs/prompts@0.5.0(typescript@7.0.2)':
+    dependencies:
+      '@crustjs/style': 0.6.1(typescript@7.0.2)
+      '@crustjs/utils': 0.5.1
+    optionalDependencies:
+      typescript: 7.0.2
+
+  '@crustjs/store@0.7.0(typescript@7.0.2)':
+    dependencies:
+      '@crustjs/utils': 0.5.1
+    optionalDependencies:
+      typescript: 7.0.2
+
+  '@crustjs/style@0.6.1(typescript@7.0.2)':
+    optionalDependencies:
+      typescript: 7.0.2
+
+  '@crustjs/utils@0.5.1': {}
 
   '@fallow-cli/darwin-arm64@3.51.0':
     optional: true

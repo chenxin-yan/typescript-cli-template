@@ -5,7 +5,7 @@ A GitHub template repository for command-line tools written in TypeScript. Its t
 ## Stack
 
 - Node 26, pnpm 12, TypeScript 7 (strict), run by Node directly with no build step (ADR 0002)
-- Zod 4 for validation
+- Crust for commands, arguments, flags and help (ADR 0001), Zod 4 for validation
 - Vitest for tests
 - Oxlint (type-aware) and Oxfmt for lint and format, Fallow and ast-grep for analysis
 
@@ -28,17 +28,29 @@ pnpm check      # format check, lint, glossary check, typecheck, unit tests
 
 Run `pnpm check:full` before opening a pull request.
 
+## Run the CLI
+
+```sh
+./src/cli.ts slug make "Hello, World!"   # prints hello-world
+```
+
+`src/cli.ts` is the entry point. Node runs it as it is, so there is nothing to build first. `--help` works on the CLI and on every command, and `--version` prints the version from `package.json`.
+
+`slug` is the Example feature. Each Command has a folder of its own under its feature (`src/features/slug/make/`) holding the Command and its input schema. A Command returns a result (`src/lib/command-result.ts`) and prints nothing itself: `src/cli.ts` writes results to stdout with exit code 0 and expected failures to stderr with exit code 1. Exit code 2 is a usage error.
+
 ## Scripts
 
 | Script                           | Does                                                        |
 | -------------------------------- | ----------------------------------------------------------- |
 | `pnpm check`                     | Format check, lint, glossary check, typecheck, unit tests   |
-| `pnpm check:full`                | `check`, then Fallow, before a pull request                 |
+| `pnpm check:full`                | `check`, integration tests, Fallow, before a pull request   |
 | `pnpm format`, `pnpm lint:fix`   | Rewrite files (the checks never do)                         |
 | `pnpm format:check`, `pnpm lint` | Check the format and the lint rules without changing a file |
 | `pnpm lint:glossary`             | Reject names that use a term `GLOSSARY.md` says to avoid    |
 | `pnpm typecheck`                 | Type-check every TypeScript file, the scripts included      |
-| `pnpm test`, `pnpm test:unit`    | Tests (Vitest, `*.test.ts`)                                 |
+| `pnpm test`                      | The unit tests, then the integration tests                  |
+| `pnpm test:unit`                 | Unit tests (Vitest, `*.test.ts`)                            |
+| `pnpm test:integration`          | The real command as a subprocess (`*.integration.test.ts`)  |
 | `pnpm fallow`, `pnpm ast-grep`   | Code analysis                                               |
 
 ## Shared configuration

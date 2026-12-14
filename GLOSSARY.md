@@ -25,6 +25,9 @@ One invocable unit of a CLI App: a name, its arguments and flags, and what it do
 The small demo inside the CLI Template that proves the stack works end to end and that every CLI App removes.
 _Avoid_: Sample app, demo feature
 
+**Slug**:
+The Example feature's domain object: a piece of text reduced to lowercase ASCII letters and digits, in runs joined by single hyphens ("Hello, World!" gives `hello-world`).
+
 **Integration checkout**:
 The main clone of a repository, kept on `main`, where finished work is integrated; feature work happens in worktrees instead.
 _Avoid_: Main worktree, primary checkout
