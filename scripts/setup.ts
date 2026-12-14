@@ -14,6 +14,9 @@ export const RENAMED_FILES = ["package.json", "README.md", "AGENTS.md"] as const
 export const TEMPLATE_ONLY_PATHS = [
   "scripts/template",
   "scripts/fresh-copy.setup.test.ts",
+  // The setup command's own tests: they name the machinery setup removes.
+  "scripts/setup.test.ts",
+  "scripts/init-project.integration.test.ts",
   ".github/workflows/drift.yml",
 ] as const;
 
@@ -38,11 +41,24 @@ export const MARKED_FILES = [
   ".github/workflows/ci.yml",
 ] as const;
 
+/** Files that name the Template on purpose and stay in every CLI App: the setup command's constant. */
+export const KEEPS_TEMPLATE_NAME = ["scripts/setup.ts"] as const;
+
 /**
- * Files that name the Template on purpose and stay in every CLI App: the setup command's constant
- * and the CI workflow's name guard (which compares the repository with the Template's).
+ * Lines that name the Template on purpose in a file that otherwise must not: the CI workflow's
+ * `github.repository` conditions, which compare the repository with the Template's.
  */
-export const KEEPS_TEMPLATE_NAME = ["scripts/setup.ts", ".github/workflows/ci.yml"] as const;
+const KEEPS_TEMPLATE_LINES = [
+  { path: ".github/workflows/ci.yml", contains: "github.repository" },
+] as const;
+
+/** Whether the line of `path` may name the Template. */
+export function mayNameTemplate(path: string, line: string): boolean {
+  return (
+    KEEPS_TEMPLATE_NAME.some((kept) => kept === path) ||
+    KEEPS_TEMPLATE_LINES.some((kept) => kept.path === path && line.includes(kept.contains))
+  );
+}
 
 const START = "template-only:start";
 const END = "template-only:end";
@@ -50,7 +66,7 @@ const MAX_NAME_LENGTH = 100;
 // Lowercase words joined by single hyphens: valid as an npm package name and a command name.
 const VALID_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-type AppName = { ok: true; name: string } | { ok: false; error: string };
+type AppName = { ok: true; name: string } | { ok: false; message: string };
 
 export function parseAppName(input: string): AppName {
   if (input.length > 0 && input.length <= MAX_NAME_LENGTH && VALID_NAME.test(input)) {
@@ -58,26 +74,30 @@ export function parseAppName(input: string): AppName {
   }
   return {
     ok: false,
-    error: `Invalid App name "${input}": use lowercase letters, digits and single hyphens (for example my-tool), at most ${MAX_NAME_LENGTH} characters.`,
+    message: `Invalid App name "${input}": use lowercase letters, digits and single hyphens (for example my-tool), at most ${MAX_NAME_LENGTH} characters.`,
   };
 }
 
 /** The committed record of a setup. */
 type SetupRecord = { name: string };
 
-/** Reads the setup record file's text; null when it is not a valid record. */
-export function parseSetupRecord(text: string): SetupRecord | null {
+type ParsedRecord = { ok: true; record: SetupRecord } | { ok: false; message: string };
+
+/** Reads the setup record file's text; says why when it is not a valid record. */
+export function parseSetupRecord(text: string): ParsedRecord {
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch {
-    return null;
+    return { ok: false, message: "it is not valid JSON." };
   }
-  if (typeof value !== "object" || value === null) return null;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return { ok: false, message: "it is not a JSON object." };
+  }
   const name: unknown = Reflect.get(value, "name");
-  if (typeof name !== "string") return null;
+  if (typeof name !== "string") return { ok: false, message: "`name` must be a string." };
   const parsed = parseAppName(name);
-  return parsed.ok ? { name: parsed.name } : null;
+  return parsed.ok ? { ok: true, record: { name: parsed.name } } : parsed;
 }
 
 type Change = { line: number; before: string; after: string };
@@ -94,9 +114,12 @@ export function renameInText(text: string, name: string): { text: string; change
   return { text: lines.join("\n"), changes };
 }
 
-type Removal = { ok: true; text: string; removed: number } | { ok: false; error: string };
+/** A line `removeTemplateOnly` took out, with its 1-based number in the original text. */
+type RemovedLine = { line: number; text: string };
 
-type Regions = { ok: true; ranges: [number, number][] } | { ok: false; error: string };
+type Removal = { ok: true; text: string; removed: RemovedLine[] } | { ok: false; message: string };
+
+type Regions = { ok: true; ranges: [number, number][] } | { ok: false; message: string };
 
 /** The `[start, end]` line indexes of each marked region, or the first marker out of place. */
 function findRegions(lines: readonly string[]): Regions {
@@ -105,15 +128,16 @@ function findRegions(lines: readonly string[]): Regions {
   for (const [index, line] of lines.entries()) {
     if (line.includes(START)) {
       if (start !== null)
-        return { ok: false, error: `line ${index + 1}: ${START} inside a region.` };
+        return { ok: false, message: `line ${index + 1}: ${START} inside a region.` };
       start = index;
     } else if (line.includes(END)) {
-      if (start === null) return { ok: false, error: `line ${index + 1}: ${END} without a start.` };
+      if (start === null)
+        return { ok: false, message: `line ${index + 1}: ${END} without a start.` };
       ranges.push([start, index]);
       start = null;
     }
   }
-  if (start !== null) return { ok: false, error: `${START} without an end.` };
+  if (start !== null) return { ok: false, message: `${START} without an end.` };
   return { ok: true, ranges };
 }
 
@@ -132,14 +156,18 @@ export function removeTemplateOnly(text: string): Removal {
     if (lines[start - 1] === "" && lines[end + 1] === "") dropped.add(end + 1);
   }
   const kept = lines.filter((_, index) => !dropped.has(index));
-  return { ok: true, text: kept.join("\n"), removed: dropped.size };
+  const removed = [...dropped]
+    .toSorted((a, b) => a - b)
+    .map((index) => ({ line: index + 1, text: lines[index] ?? "" }));
+  return { ok: true, text: kept.join("\n"), removed };
 }
 
-type PackageEdit = { ok: true; text: string; removed: string[] } | { ok: false; error: string };
+type PackageEdit = { ok: true; text: string; removed: string[] } | { ok: false; message: string };
 
 const isStringMap = (value: unknown): value is Record<string, string> =>
   typeof value === "object" &&
   value !== null &&
+  !Array.isArray(value) &&
   Object.values(value).every((entry) => typeof entry === "string");
 
 /** Removes the named scripts from package.json's text; every other key and its order stay. */
@@ -148,14 +176,17 @@ export function editPackageJson(text: string, scripts: readonly string[]): Packa
   try {
     pkg = JSON.parse(text);
   } catch {
-    return { ok: false, error: "package.json is not valid JSON." };
+    return { ok: false, message: "package.json is not valid JSON." };
   }
   if (typeof pkg !== "object" || pkg === null || Array.isArray(pkg)) {
-    return { ok: false, error: "package.json is not a JSON object." };
+    return { ok: false, message: "package.json is not a JSON object." };
   }
   const map: unknown = Reflect.get(pkg, "scripts");
   const removed: string[] = [];
-  if (isStringMap(map)) {
+  if (map !== undefined) {
+    if (!isStringMap(map)) {
+      return { ok: false, message: 'package.json: "scripts" must be an object of strings.' };
+    }
     for (const name of scripts) {
       if (name in map) {
         Reflect.deleteProperty(map, name);

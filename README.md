@@ -1,6 +1,12 @@
 # typescript-cli-template
 
-A GitHub template repository for command-line tools written in TypeScript. Its tooling is the tooling of `typescript-app-template`, the template for web apps: the same pinned versions, the same lint rules and the same strict TypeScript flags. Decisions are recorded in `docs/adr/`.
+A command-line tool written in TypeScript, with pinned versions, strict lint rules and strict TypeScript flags. Decisions are recorded in `docs/adr/`.
+
+<!-- template-only:start -->
+
+This repository is a GitHub template repository for command-line tools. Its tooling is the tooling of `typescript-app-template`, the template for web apps: the same pinned versions, the same lint rules and the same strict TypeScript flags.
+
+<!-- template-only:end -->
 
 ## Stack
 
@@ -23,7 +29,7 @@ All dependencies are pinned to exact versions.
 
 1. On GitHub, choose "Use this template" on this repository and create the CLI App's repository. Clone it.
 2. Run `pnpm init:project <name>` in the clone, **before** `pnpm install`: it needs only Node, no installed dependencies. `<name>` is lowercase letters, digits and single hyphens (`my-tool`). Without a name it asks for one in a terminal (or with `--interactive`).
-3. Setup replaces the Template's name in `package.json` (the package name and the command name in `bin`), the `README.md` title and the `AGENTS.md` title, and prints every line it changed. It removes everything only the Template needs (`scripts/template/`, the sync, check and setup-test scripts, `.github/workflows/drift.yml` and the CI `setup` job) and writes `config/setup.json`, the setup record. Review it with `git diff`, then commit.
+3. Setup replaces the Template's name in `package.json` (the package name and the command name in `bin`), the `README.md` title and the `AGENTS.md` title, and prints every line it changed. It removes everything only the Template needs (`scripts/template/`, the sync, check and setup-test scripts, the setup command's own tests, `.github/workflows/drift.yml` and the CI `setup` and `shared` jobs) and writes `config/setup.json`, the setup record. Review it with `git diff`, then commit.
 4. Run `pnpm install`, then `pnpm check:full`. To start without the Example feature, see "Removing the Example feature" in `AGENTS.md`.
 
 Running setup again with the same name changes nothing; with another name it is an error. Until it has run, CI fails in every repository but this one (the Template-name guard). `pnpm test:setup` sets up a fresh copy of `HEAD` and runs that CLI App's `check:full` and its renamed command; it is slow and runs in the Template-only `setup` CI job.
@@ -120,10 +126,10 @@ Everything under `scripts/template/` is Template-only: a CLI App generated from 
 
 <!-- template-only:start -->
 
-Two more pieces are Template-only. The `setup` job runs `pnpm test:setup` and is skipped in any other repository. The Template-name guard (`scripts/check-template-name.ts`, a step of the `check` job) runs in every repository but the CLI Template and fails, naming each file and line, while the Template's name is still present: it is how CI reminds you to run setup. It needs only Node and git.
+Three more pieces are Template-only. The `setup` job runs `pnpm test:setup` and is skipped in any other repository. The `shared` job runs `pnpm check:shared` (it reads the public web Template from GitHub, so it is not part of `check:full`) and is skipped in any other repository. The Template-name guard (`scripts/check-template-name.ts`, a step of the `check` job) runs in every repository but the CLI Template and fails, naming each file and line, while the Template's name is still present: it is how CI reminds you to run setup. It needs only Node and git.
 <!-- template-only:end -->
 
 <!-- template-only:start -->
 
-`pnpm check:drift` is the check the scheduled `Drift` workflow runs (`.github/workflows/drift.yml`, daily and by hand, only in the CLI Template, no secret beyond the default token). It compares the Shared files with the web Template's `main`, not the manifest's commit, and compares the exact versions of every dependency both `package.json` files list plus the Node and pnpm pins (`mise.toml`, `engines.node`, `packageManager`). A dependency only one template lists is not drift. It names each differing file and each differing version with both values, and exits 1 on any difference. On failure the workflow opens one issue, `Drift from the web Template`, and a later failure rewrites that issue's body instead of opening another; it does not close the issue when drift is gone. `--source <path>` reads a local checkout, and `--ref <branch>` a branch other than `main`. Both are Template-only.
+`pnpm check:drift` is the check the scheduled `Drift` workflow runs (`.github/workflows/drift.yml`, daily and by hand, only in the CLI Template, no secret beyond the default token). It compares the Shared files with the web Template's `main`, not the manifest's commit, and compares the exact versions of every dependency both `package.json` files list plus the Node and pnpm pins (`mise.toml`, `engines.node`, `packageManager`). A dependency only one template lists is not drift. It names each differing file and each differing version with both values, and exits 1 on any difference, 2 on a usage error and 3 when the comparison could not be made (a file cannot be read or the web Template cannot be fetched). On exit 1 the workflow opens one issue, `Drift from the web Template`, and a later failure rewrites that issue's body instead of opening another; it does not close the issue when drift is gone. On exit 3 it opens no issue and only fails the run. `--source <path>` reads a local checkout, and `--ref <branch>` a branch other than `main`. Both are Template-only.
 <!-- template-only:end -->

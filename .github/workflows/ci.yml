@@ -63,6 +63,27 @@ jobs:
       - run: pnpm test:setup
   # template-only:end
 
+  # template-only:start
+  # Template only (setup removes this job) and not part of `pnpm check:full`, which every CLI App
+  # runs: fails when a Shared file was edited here instead of in the web Template. It reads the
+  # public web Template from GitHub, so it stays out of `check:full`. It needs only Node, so there
+  # is no install step.
+  shared:
+    if: github.repository == 'loganhuskins/typescript-cli-template'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+
+      - run: pnpm check:shared
+  # template-only:end
+
   # Creates or resets the triage labels, which a template does not copy into a new CLI App. The
   # list is the single source of truth. See docs/agents/triage-labels.md.
   labels:

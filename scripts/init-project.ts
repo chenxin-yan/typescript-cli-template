@@ -2,8 +2,16 @@
 // Run once, from the repository root, before `pnpm install`. It imports nothing but Node and
 // ./setup.ts, so it needs no installed dependency. Exit codes: 0 done or already done, 1 setup
 // refused or failed, 2 usage error.
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
 import {
@@ -54,15 +62,17 @@ if (nameArg === undefined) {
   nameArg = (next.done ? "" : next.value).trim();
 }
 const parsed = parseAppName(nameArg);
-if (!parsed.ok) fail(parsed.error, 2);
+if (!parsed.ok) fail(parsed.message, 2);
 const { name } = parsed;
 
 if (existsSync(SETUP_RECORD_PATH)) {
-  const record = parseSetupRecord(readFileSync(SETUP_RECORD_PATH, "utf8"));
-  if (record === null) fail(`${SETUP_RECORD_PATH} is not a valid setup record.`, 1);
-  if (record.name !== name) {
+  const parsedRecord = parseSetupRecord(readFileSync(SETUP_RECORD_PATH, "utf8"));
+  if (!parsedRecord.ok) {
+    fail(`${SETUP_RECORD_PATH} is not a valid setup record: ${parsedRecord.message}`, 1);
+  }
+  if (parsedRecord.record.name !== name) {
     fail(
-      `This App is already set up as "${record.name}" and setup never renames it again; you asked for "${name}".`,
+      `This App is already set up as "${parsedRecord.record.name}" and setup never renames it again; you asked for "${name}".`,
       1,
     );
   }
@@ -70,15 +80,25 @@ if (existsSync(SETUP_RECORD_PATH)) {
   process.exit(0);
 }
 
+/** The path itself when it is a file, else every file under it. */
+function filesUnder(path: string): string[] {
+  if (!statSync(path).isDirectory()) return [path];
+  return readdirSync(path)
+    .toSorted()
+    .flatMap((entry) => filesUnder(join(path, entry)));
+}
+
 // Read and edit everything before writing anything, so a failure changes no file.
 type Edit = { path: string; text: string; lines: string[] };
 const edits: Edit[] = [];
 let renamed = 0;
+const renamedFiles = new Set<string>(RENAMED_FILES);
+const markedFiles = new Set<string>(MARKED_FILES);
 for (const path of new Set([...RENAMED_FILES, ...MARKED_FILES])) {
   if (!existsSync(path)) continue;
   let text = readFileSync(path, "utf8");
   const lines: string[] = [];
-  if ((RENAMED_FILES as readonly string[]).includes(path)) {
+  if (renamedFiles.has(path)) {
     const result = renameInText(text, name);
     text = result.text;
     renamed += result.changes.length;
@@ -86,11 +106,23 @@ for (const path of new Set([...RENAMED_FILES, ...MARKED_FILES])) {
       lines.push(`${path}:${change.line}\n  - ${change.before.trim()}\n  + ${change.after.trim()}`);
     }
   }
-  if ((MARKED_FILES as readonly string[]).includes(path)) {
+  if (markedFiles.has(path)) {
     const result = removeTemplateOnly(text);
-    if (!result.ok) fail(`${path}: ${result.error}`, 1);
+    if (!result.ok) fail(`${path}: ${result.message}`, 1);
     text = result.text;
-    if (result.removed > 0) lines.push(`${path}: removed ${result.removed} Template-only line(s)`);
+    // One block per run of consecutive lines, headed by the first line's number.
+    let block: string[] = [];
+    let previous = 0;
+    for (const entry of result.removed) {
+      if (entry.line !== previous + 1 && block.length > 0) {
+        lines.push(block.join("\n"));
+        block = [];
+      }
+      if (block.length === 0) block.push(`${path}:${entry.line}`);
+      block.push(`  - ${entry.text.trim()}`);
+      previous = entry.line;
+    }
+    if (block.length > 0) lines.push(block.join("\n"));
   }
   if (lines.length > 0) edits.push({ path, text, lines });
 }
@@ -102,12 +134,12 @@ const packageScripts = editPackageJson(
   packageEdit?.text ?? readFileSync("package.json", "utf8"),
   TEMPLATE_ONLY_SCRIPTS,
 );
-if (!packageScripts.ok) fail(packageScripts.error, 1);
+if (!packageScripts.ok) fail(packageScripts.message, 1);
 
 for (const path of TEMPLATE_ONLY_PATHS) {
   if (!existsSync(path)) continue;
+  for (const file of filesUnder(path)) console.log(`deleted ${file}`);
   rmSync(path, { recursive: true });
-  console.log(`deleted ${path}`);
 }
 for (const { path, text, lines } of edits) {
   if (path !== "package.json") writeFileSync(path, text);

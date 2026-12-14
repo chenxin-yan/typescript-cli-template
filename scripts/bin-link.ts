@@ -7,7 +7,7 @@ import { z } from "zod";
 /** One command a CLI App puts on `PATH`: its name and the entry file it links to. */
 type Bin = { name: string; entry: string };
 
-type Outcome = { ok: boolean; message: string };
+type Outcome = { ok: true; message: string } | { ok: false; message: string };
 
 const root = resolve(import.meta.dirname, "..");
 
@@ -38,8 +38,8 @@ function readTargetDir(command: string): string {
 
 /** What is at `path`: nothing, a symlink to the entry, or something this script did not create. */
 async function inspect(path: string, entry: string): Promise<"missing" | "ours" | "foreign"> {
-  const stats = await lstat(path).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === "ENOENT") {
+  const stats = await lstat(path).catch((error: unknown) => {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
       return undefined;
     }
     throw error;
@@ -88,9 +88,11 @@ export async function runBinLink(mode: "install" | "uninstall"): Promise<void> {
   const dir = readTargetDir(`${mode}-bin`);
   const apply = mode === "install" ? install : uninstall;
   for (const bin of await readBins()) {
-    const { ok, message } = await apply(bin, dir);
-    process[ok ? "stdout" : "stderr"].write(`${message}\n`);
-    if (!ok) {
+    const outcome = await apply(bin, dir);
+    if (outcome.ok) {
+      process.stdout.write(`${outcome.message}\n`);
+    } else {
+      process.stderr.write(`${outcome.message}\n`);
       process.exitCode = 1;
     }
   }

@@ -16,7 +16,7 @@ function packageJson(overrides: Record<string, unknown> = {}): string {
 function versionsOf(text: string, miseText = mise): Record<string, string> {
   const result = readVersions(text, miseText);
   if (!result.ok) {
-    throw new Error(result.error);
+    throw new Error(result.message);
   }
   return result.versions;
 }

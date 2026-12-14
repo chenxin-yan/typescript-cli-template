@@ -50,6 +50,25 @@ function git(dir: string, args: string[]): string {
   ).trim();
 }
 
+type GithubRedirect = { env: NodeJS.ProcessEnv; tmp: string };
+
+/**
+ * An environment in which git reads `https://github.com/<repository>.git` from the fixture
+ * repository at `dir`, so a GitHub source runs with no network. `tmp` is the empty temporary
+ * directory the command is given (`TMPDIR`): what is left in it afterwards was leaked.
+ */
+export function redirectGithub(repository: string, dir: string): GithubRedirect {
+  const tmp = makeTempDir();
+  const env = {
+    ...process.env,
+    TMPDIR: tmp,
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: `url.file://${dir}.insteadOf`,
+    GIT_CONFIG_VALUE_0: `https://github.com/${repository}.git`,
+  };
+  return { env, tmp };
+}
+
 type FixtureRepo = { dir: string; commit: string };
 
 /** A temporary git repository with one commit holding `files`. */

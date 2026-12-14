@@ -1,37 +1,31 @@
 // Template-only: the exact versions both templates are meant to pin the same. Runs with no
 // installed dependencies, so the input is validated by hand (coding-standards-repo.md).
+import { isRecord } from "./manifest.ts";
 
 /** Version per name: a dependency's own name, or a label such as `engines.node` for a pin. */
 export type Versions = Record<string, string>;
 
-type ReadResult = { ok: true; versions: Versions } | { ok: false; error: string };
+type ReadResult = { ok: true; versions: Versions } | { ok: false; message: string };
 
 type VersionDifference = { name: string; here: string; there: string };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /** The version mise.toml pins for a tool, or undefined when it pins none. */
 function misePin(miseText: string, tool: string): string | undefined {
   return new RegExp(`^${tool}\\s*=\\s*"([^"]+)"`, "m").exec(miseText)?.[1];
 }
 
-function dependencySection(
-  data: Record<string, unknown>,
-  section: string,
-): { ok: true; versions: Versions } | { ok: false; error: string } {
+function dependencySection(data: Record<string, unknown>, section: string): ReadResult {
   const value = data[section];
   if (value === undefined) {
     return { ok: true, versions: {} };
   }
   if (!isRecord(value)) {
-    return { ok: false, error: `package.json: "${section}" must be an object` };
+    return { ok: false, message: `package.json: "${section}" must be an object` };
   }
   const versions: Versions = {};
   for (const [name, version] of Object.entries(value)) {
     if (typeof version !== "string") {
-      return { ok: false, error: `package.json: the version of "${name}" must be a string` };
+      return { ok: false, message: `package.json: the version of "${name}" must be a string` };
     }
     versions[name] = version;
   }
@@ -44,10 +38,10 @@ export function readVersions(packageJsonText: string, miseText: string): ReadRes
   try {
     data = JSON.parse(packageJsonText);
   } catch {
-    return { ok: false, error: "package.json is not valid JSON" };
+    return { ok: false, message: "package.json is not valid JSON" };
   }
   if (!isRecord(data)) {
-    return { ok: false, error: "package.json must be a JSON object" };
+    return { ok: false, message: "package.json must be a JSON object" };
   }
 
   const versions: Versions = {};

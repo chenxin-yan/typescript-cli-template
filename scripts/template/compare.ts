@@ -2,20 +2,14 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Manifest } from "./manifest.ts";
-import type { Source } from "./source.ts";
+import { isExecutable, type SharedFile, type Source } from "./source.ts";
 
 type Difference = {
   path: string;
   kind: "differs" | "missing in the working tree" | "missing in the source";
 };
 
-type TreeFile = { path: string; executable: boolean };
-
-function isExecutable(mode: number): boolean {
-  return (mode & 0o111) !== 0;
-}
-
-function treeFiles(root: string, entry: string): TreeFile[] {
+function treeFiles(root: string, entry: string): SharedFile[] {
   const target = join(root, entry);
   let stat;
   try {

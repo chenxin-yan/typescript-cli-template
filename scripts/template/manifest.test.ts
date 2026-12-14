@@ -49,6 +49,6 @@ describe("parseManifest", () => {
 
   it("names the field that is wrong", () => {
     const result = parseManifest(manifestText({ commit: "abc" }));
-    expect(result.ok ? "" : result.error).toContain("commit");
+    expect(result.ok ? "" : result.message).toContain("commit");
   });
 });
