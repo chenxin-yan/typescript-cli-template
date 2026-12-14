@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Check that this machine has the tools the repo expects: scripts/doctor
+# Prints a fix for each failed check and exits non-zero if any check fails.
+# A shell script, so it still runs when node or pnpm is the broken tool.
+set -uo pipefail
+
+cd "$(dirname "$0")/.." || exit 1
+
+setup_url="https://mise.jdx.dev/getting-started.html"
+mise_fix="run 'mise install' and activate mise in your shell so its tools come first on PATH ($setup_url)"
+failures=0
+
+pass() { echo "ok    $1"; }
+
+fail() {
+  echo "FAIL  $1"
+  echo "      fix: $2"
+  failures=$((failures + 1))
+}
+
+# The value of a top-level string field in package.json, read without node.
+package_field() {
+  sed -n "s/^ *\"$1\": *\"\([^\"]*\)\".*/\1/p" package.json | head -n 1
+}
+
+expected_node="$(package_field node)"
+expected_pnpm="$(package_field packageManager)"
+expected_pnpm="${expected_pnpm#pnpm@}"
+
+check_mise() {
+  if ! command -v mise >/dev/null; then
+    fail "mise is not installed" "install mise ($setup_url), activate it in your shell, then run 'mise install' here"
+    return
+  fi
+  pass "mise $(mise --version | cut -d ' ' -f 1)"
+}
+
+check_node() {
+  if ! command -v node >/dev/null; then
+    fail "node is not on PATH" "$mise_fix"
+    return
+  fi
+  local actual
+  actual="$(node --version)"
+  if [[ "$actual" != "v$expected_node" ]]; then
+    fail "node is $actual at $(command -v node), engines.node wants $expected_node" \
+      "$mise_fix"
+    return
+  fi
+  pass "node $actual"
+}
+
+pnpm_ok=false
+
+check_pnpm() {
+  if ! command -v pnpm >/dev/null; then
+    fail "pnpm is not on PATH" "$mise_fix"
+    return
+  fi
+  local actual
+  if ! actual="$(pnpm --version 2>&1)"; then
+    fail "pnpm at $(command -v pnpm) does not start: $(echo "$actual" | head -n 1)" \
+      "$mise_fix"
+    return
+  fi
+  if [[ "$actual" != "$expected_pnpm" ]]; then
+    fail "pnpm is $actual at $(command -v pnpm), packageManager wants $expected_pnpm" \
+      "$mise_fix"
+    return
+  fi
+  pnpm_ok=true
+  pass "pnpm $actual"
+}
+
+check_mise
+check_node
+check_pnpm
+
+# This repo's own checks, when it has any: scripts/doctor-repo is sourced, so it can call pass and
+# fail and read pnpm_ok.
+if [[ -f scripts/doctor-repo ]]; then
+  # shellcheck source=/dev/null
+  source scripts/doctor-repo
+fi
+
+if [[ "$failures" -gt 0 ]]; then
+  echo "$failures check(s) failed."
+  exit 1
+fi
+echo "All checks passed."
