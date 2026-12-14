@@ -1,0 +1,52 @@
+{
+  "name": "typescript-cli-template",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A command-line tool written in TypeScript",
+  "bin": {
+    "typescript-cli-template": "src/cli.ts"
+  },
+  "type": "module",
+  "scripts": {
+    "init:project": "node scripts/init-project.ts",
+    "install:bin": "node scripts/install-bin.ts",
+    "uninstall:bin": "node scripts/uninstall-bin.ts",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "lint": "oxlint --deny-warnings .",
+    "lint:fix": "oxlint --fix --deny-warnings .",
+    "lint:glossary": "ast-grep scan -c config/ast-grep/sgconfig.yml",
+    "typecheck": "tsc --noEmit",
+    "test": "pnpm test:unit && pnpm test:integration",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:setup": "vitest run --project setup",
+    "check:shared": "node scripts/template/check-shared.ts",
+    "check:drift": "node scripts/template/check-drift.ts",
+    "sync:shared": "node scripts/template/sync-shared.ts",
+    "fallow": "fallow --config config/.fallowrc.json",
+    "ast-grep": "ast-grep",
+    "check": "pnpm format:check && pnpm lint && pnpm lint:glossary && pnpm typecheck && pnpm test:unit",
+    "check:full": "pnpm check && pnpm test:integration && pnpm fallow"
+  },
+  "dependencies": {
+    "@crustjs/core": "0.8.0",
+    "@crustjs/extensions": "0.8.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@ast-grep/cli": "0.51.3",
+    "@types/node": "26.6.11",
+    "fallow": "3.51.0",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": "26.13.1"
+  },
+  "packageManager": "pnpm@12.23.0"
+}

@@ -1,0 +1,6 @@
+# Gitignored files copied from the Integration checkout into each new worktree.
+# Claude Code reads this natively; scripts/worktree-new does the same for everyone else.
+# Anchor each path with a leading / so it matches only at the repo root, not
+# inside other worktrees under .claude/worktrees/.
+/.env
+/.env.local

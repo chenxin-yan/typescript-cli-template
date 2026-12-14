@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // The base holds the plugins, categories, options and rules every repo shares. Oxlint does not
+  // inherit `env` or `ignorePatterns` through `extends`, so this file states both in full.
+  "extends": ["./config/oxlint.base.json"],
+  "env": { "node": true },
+  "ignorePatterns": ["coverage/**", ".claude/**"]
+}

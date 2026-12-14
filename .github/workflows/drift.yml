@@ -1,0 +1,67 @@
+name: Drift
+
+# Template-only (setup removes this file). Compares the Shared files and the pinned versions with
+# the web Template's main. It needs no secret: the web Template is public, and the issue is opened
+# with the default token.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    if: github.repository == 'loganhuskins/typescript-cli-template'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE_TITLE: Drift from the web Template
+    steps:
+      - uses: actions/checkout@v4
+
+      # The script uses only Node, so there is no install step.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+
+      - name: Compare with the web Template
+        id: drift
+        run: |
+          set +e
+          node scripts/template/check-drift.ts > "$RUNNER_TEMP/drift-report.txt" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/drift-report.txt"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      # Exit 1 is drift; 3 means the comparison could not be made (no issue then, only a failed run);
+      # 2 is a usage error. One issue at a time: a later drift rewrites the open one's body.
+      - name: Open or update the drift issue
+        if: steps.drift.outputs.status == '1'
+        run: |
+          {
+            echo "The scheduled drift check found differences from the web Template's \`main\`. Change the web Template first, then copy across."
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/drift-report.txt"
+            echo '```'
+            echo
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } > "$RUNNER_TEMP/drift-issue.md"
+          number=$(gh issue list --state open --limit 100 --json number,title \
+            --jq "map(select(.title == env.ISSUE_TITLE)) | first | .number // empty")
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --body-file "$RUNNER_TEMP/drift-issue.md"
+          else
+            gh issue create --title "$ISSUE_TITLE" --body-file "$RUNNER_TEMP/drift-issue.md"
+          fi
+
+      - name: Fail the run on drift or when the comparison could not be made
+        if: steps.drift.outputs.status != '0'
+        run: exit 1

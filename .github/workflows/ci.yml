@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push cancels the older run on any ref but main.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      # The Template-name guard: a CLI App generated from the CLI Template must run
+      # `pnpm init:project <name>`. Skipped in the Template itself. It needs only Node and git, so
+      # it runs before the install. See "Starting a new CLI App" in README.md.
+      - name: Fail if the Template name is left over
+        if: github.repository != 'loganhuskins/typescript-cli-template'
+        run: node scripts/check-template-name.ts
+
+      - run: pnpm install --frozen-lockfile
+
+      # The same gate as local work, so CI cannot drift from package.json.
+      - run: pnpm check:full
+        env:
+          CI: "true"
+
+  # template-only:start
+  # Template only (setup removes this job) and not part of `pnpm check:full`, which every CLI App
+  # runs: sets up a fresh copy of HEAD and runs that CLI App's own check:full and renamed command.
+  setup:
+    if: github.repository == 'loganhuskins/typescript-cli-template'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm test:setup
+  # template-only:end
+
+  # template-only:start
+  # Template only (setup removes this job) and not part of `pnpm check:full`, which every CLI App
+  # runs: fails when a Shared file was edited here instead of in the web Template. It reads the
+  # public web Template from GitHub, so it stays out of `check:full`. It needs only Node, so there
+  # is no install step.
+  shared:
+    if: github.repository == 'loganhuskins/typescript-cli-template'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+
+      - run: pnpm check:shared
+  # template-only:end
+
+  # Creates or resets the triage labels, which a template does not copy into a new CLI App. The
+  # list is the single source of truth. See docs/agents/triage-labels.md.
+  labels:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Create or reset each label
+        run: |
+          while IFS='|' read -r name color description; do
+            gh label create "$name" --force --color "$color" --description "$description" < /dev/null
+          done <<'EOF'
+          needs-triage|D93F0B|Maintainer needs to evaluate this issue
+          needs-info|FBCA04|Waiting on reporter for more information
+          ready-for-agent|0E8A16|Fully specified, ready for an AFK agent
+          ready-for-human|1D76DB|Requires human implementation
+          wontfix|FFFFFF|Will not be actioned
+          EOF
