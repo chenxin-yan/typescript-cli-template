@@ -61,6 +61,8 @@ The manifest is `scripts/template/shared-files.json`: exactly the paths above an
 
 `pnpm check:drift` (`scripts/template/check-drift.ts`, run daily by `.github/workflows/drift.yml`, which opens or updates one issue) compares the Shared files and the exact versions of every dependency in both `package.json` files, plus the Node and pnpm pins, with the web Template's `main`; a dependency only one template lists is not drift. It is Template-only too, and not part of `check:full`.
 
+To take a web Template change: merge it there, run `pnpm sync:shared --commit <full hash>` (`--source <path>` for a local checkout; with no `--commit` it copies uncommitted files and records the checkout's `HEAD`, so check it with `pnpm check:shared --source <path> --working-tree` and never commit that manifest), then `pnpm check:shared`. `sync:shared` rewrites files, so it is named apart from the checks and `check` never runs it. A manifest path missing in the source is an error that names it and changes nothing.
+
 Not shared, and kept in step with the web Template by hand: `.oxfmtrc.json`, `.gitignore` (the block above the web Template's "Web app only" marker), `config/.fallowrc.json`, `config/ast-grep/rules/` (the glossary rule holds this repository's own avoided terms), `docs/development/worktrees.md` and `docs/development/analysis.md`.
 
 ## Testing

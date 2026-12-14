@@ -61,7 +61,7 @@ export function createFixtureRepo(files: Files, options: WriteOptions = {}): Fix
 }
 
 /** Commits everything in the working tree of a fixture repository and returns the new commit. */
-function commitAll(dir: string, message: string): string {
+export function commitAll(dir: string, message: string): string {
   git(dir, ["add", "--all"]);
   git(dir, ["commit", "--quiet", "--allow-empty", "--message", message]);
   return git(dir, ["rev-parse", "HEAD"]);
