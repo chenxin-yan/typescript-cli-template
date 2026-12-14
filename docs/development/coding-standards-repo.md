@@ -6,7 +6,13 @@ These add to `coding-standards.md`, which holds the standards shared with the we
 
 - The boundaries here are command-line arguments and flags, environment variables, and the contents of files a Command reads. Arguments and flags are validated by the Command's definition (Crust, with a Zod schema where a built-in type is not enough, ADR 0001); validate the rest with Zod, as `coding-standards.md` says.
 - Parse environment variables in one module, `src/lib/env.ts`, so every variable the App reads is listed in one place. No other module reads `process.env`.
-- One exception: the setup command (`pnpm init:project` and the modules it imports) and the Template-only scripts under `scripts/template/` (the Shared-file check and its manifest parser) must run with no installed dependencies, so they validate their inputs by hand with type guards instead of Zod.
+- One exception: the setup command (`pnpm init:project`: `scripts/init-project.ts` and `scripts/setup.ts`) and the Template-name guard (`scripts/check-template-name.ts`) must run with no installed dependencies, so they validate their inputs by hand with type guards instead of Zod.
+
+<!-- template-only:start -->
+
+- The Template-only scripts under `scripts/template/` (the Shared-file check and its manifest parser) follow the same exception.
+
+<!-- template-only:end -->
 
 ## Structure
 

@@ -1,6 +1,6 @@
 # typescript-cli-template
 
-The CLI Template: a public starting point for command-line tools written in TypeScript (see `GLOSSARY.md` for terms such as CLI Template, CLI App, web Template, Shared file, Command, Example feature). One CLI App at the root, its code in `src/`. Decisions live in `docs/adr/`.
+The CLI Template: a public starting point for command-line tools written in TypeScript (see `GLOSSARY.md` for terms such as CLI Template, CLI App, web Template, Command, Example feature). One CLI App at the root, its code in `src/`. Decisions live in `docs/adr/`.
 
 ## Stack
 
@@ -28,7 +28,7 @@ Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `package
 ## Code organisation
 
 - The root holds only files a tool requires there. A new tool config goes in `config/` when its CLI accepts a path; editor-discovered configs (`.oxlintrc.json`, `.oxfmtrc.json`, `vitest.config.ts`) stay at the root.
-- The root `.oxlintrc.json` and `tsconfig.json` extend `config/oxlint.base.json` and `config/tsconfig.base.json`, which are Shared files. Neither tool inherits everything: the root `.oxlintrc.json` states `env` and `ignorePatterns` in full, and the root `tsconfig.json` states `lib`, `types`, `include` and `exclude` in full, sets `module` and `moduleResolution` to `nodenext` and turns on `erasableSyntaxOnly` and `verbatimModuleSyntax` because Node runs the source (ADR 0002).
+- The root `.oxlintrc.json` and `tsconfig.json` extend `config/oxlint.base.json` and `config/tsconfig.base.json`. Neither tool inherits everything: the root `.oxlintrc.json` states `env` and `ignorePatterns` in full, and the root `tsconfig.json` states `lib`, `types`, `include` and `exclude` in full, sets `module` and `moduleResolution` to `nodenext` and turns on `erasableSyntaxOnly` and `verbatimModuleSyntax` because Node runs the source (ADR 0002).
 - `src/` holds the App code, `config/` holds tool config (`.fallowrc.json`, `ast-grep/`), and `scripts/` holds the shell and TypeScript scripts.
 - One folder per Command or feature, with its Zod input schema beside it. Add a Command by copying the folder of one already there.
 - A Command is defined with Crust, the one way to define a Command (ADR 0001). It returns a discriminated-union result; one place at the entry point turns results into output and an exit code.
@@ -52,6 +52,19 @@ The Example feature is `src/features/slug/` (the `slug` group with its `make` an
 3. Replace the Slug entry in `GLOSSARY.md` with your own domain object. No check fails if you forget, but the entry is stale.
 4. Run `pnpm format` (removing the `.add(...)` call leaves `src/cli.ts` formatted differently), then `pnpm check:full`. It passes with no Command: `src/cli.integration.test.ts` names none, and `src/lib/` (the result type, the usage-error report, the environment module, `run-cli.ts`) is the base your Commands use.
 
+<!-- template-only:start -->
+
+## Setup and the Template-name guard
+
+A CLI App is generated from the CLI Template with "Use this template", then `pnpm init:project <name>` (`scripts/init-project.ts`, logic in `scripts/setup.ts`; with no name it asks, given a terminal or `--interactive`). It runs before `pnpm install`: Node only, no dependencies. It replaces the Template's name in `package.json` (the package name and the `bin` command), the `README.md` title and the `AGENTS.md` title, prints every line it changed, deletes `scripts/template/`, `scripts/fresh-copy.setup.test.ts` and `.github/workflows/drift.yml`, removes the `check:shared`, `sync:shared`, `check:drift` and `test:setup` scripts, removes the text between `template-only:start` and `template-only:end` markers (in the comment syntax of the file) from the files `MARKED_FILES` lists in `scripts/setup.ts`, and writes `config/setup.json`, the setup record. The same name again changes nothing; a different name is an error. Everything that setup removes is listed in `scripts/setup.ts`; add new Template-only text between markers, never outside them.
+
+`pnpm test:setup` (`scripts/fresh-copy.setup.test.ts`, the `setup` Vitest project) exports `HEAD` to a fresh folder, sets it up, installs and runs that App's `pnpm check:full` and its renamed command. It is slow, tests `HEAD` (commit first), and is not part of `check` or `check:full`. CI runs it in the Template-only `setup` job.
+
+The Template-name guard is `scripts/check-template-name.ts`: it fails, naming each file and line, while a tracked file other than those in `KEEPS_TEMPLATE_NAME` still names the Template. CI runs it in every repository but the CLI Template.
+<!-- template-only:end -->
+
+<!-- template-only:start -->
+
 ## Shared files
 
 The paths below are copied unchanged from the web Template (`typescript-app-template`). Never edit one here: change it in the web Template first, then copy it again. Where this repository needs something a Shared file lacks, it adds a file of its own beside it.
@@ -74,6 +87,7 @@ The manifest is `scripts/template/shared-files.json`: exactly the paths above an
 To take a web Template change: merge it there, run `pnpm sync:shared --commit <full hash>` (`--source <path>` for a local checkout; with no `--commit` it copies uncommitted files and records the checkout's `HEAD`, so check it with `pnpm check:shared --source <path> --working-tree` and never commit that manifest), then `pnpm check:shared`. `sync:shared` rewrites files, so it is named apart from the checks and `check` never runs it. A manifest path missing in the source is an error that names it and changes nothing.
 
 Not shared, and kept in step with the web Template by hand: `.oxfmtrc.json`, `.gitignore` (the block above the web Template's "Web app only" marker), `config/.fallowrc.json`, `config/ast-grep/rules/` (the glossary rule holds this repository's own avoided terms), `docs/development/worktrees.md` and `docs/development/analysis.md`.
+<!-- template-only:end -->
 
 ## Testing
 

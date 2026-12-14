@@ -34,7 +34,8 @@ try {
     allowPositionals: true,
     options: { interactive: { type: "boolean", default: false } },
   });
-  if (positionals.length > 1) fail(`Expected one App name, got ${positionals.length}.\n${USAGE}`, 2);
+  if (positionals.length > 1)
+    fail(`Expected one App name, got ${positionals.length}.\n${USAGE}`, 2);
   nameArg = positionals[0];
   interactive = values.interactive;
 } catch (error) {
@@ -43,7 +44,7 @@ try {
 
 // Ask for the name when there is none and a person can answer: --interactive, or a terminal.
 if (nameArg === undefined) {
-  if (!interactive && process.stdin.isTTY !== true) {
+  if (!interactive && !process.stdin.isTTY) {
     fail(`Missing the App name. Example: pnpm init:project my-tool\n${USAGE}`, 2);
   }
   const reader = createInterface({ input: process.stdin });

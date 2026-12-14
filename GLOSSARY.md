@@ -15,8 +15,11 @@ _Avoid_: Project, service, instance
 **web Template**:
 `typescript-app-template`, the template for web apps, whose tooling the CLI Template copies.
 
+<!-- template-only:start -->
+
 **Shared file**:
 A file copied unchanged from the web Template and listed in the manifest. It is changed in the web Template first and never edited here.
+<!-- template-only:end -->
 
 **Command**:
 One invocable unit of a CLI App: a name, its arguments and flags, and what it does. A Command may group other Commands as subcommands.

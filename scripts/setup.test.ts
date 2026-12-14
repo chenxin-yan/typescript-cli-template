@@ -13,16 +13,23 @@ describe("parseAppName", () => {
     expect(parseAppName(name)).toEqual({ ok: true, name });
   });
 
-  it.each(["", "My-Tool", "my_tool", "-tool", "tool-", "my--tool", "my tool", "../x", "x".repeat(101)])(
-    "rejects %j with a message that states the rule",
-    (name) => {
-      const result = parseAppName(name);
-      expect(result.ok).toBe(false);
-      if (!result.ok) {
-        expect(result.error).toContain("lowercase letters, digits and single hyphens");
-      }
-    },
-  );
+  it.each([
+    "",
+    "My-Tool",
+    "my_tool",
+    "-tool",
+    "tool-",
+    "my--tool",
+    "my tool",
+    "../x",
+    "x".repeat(101),
+  ])("rejects %j with a message that states the rule", (name) => {
+    const result = parseAppName(name);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toContain("lowercase letters, digits and single hyphens");
+    }
+  });
 });
 
 describe("renameInText", () => {
@@ -66,7 +73,8 @@ describe("removeTemplateOnly", () => {
   });
 
   it("removes several regions", () => {
-    const text = "# template-only:start\n# template-only:end\nk\n# template-only:start\nz\n# template-only:end\n";
+    const text =
+      "# template-only:start\n# template-only:end\nk\n# template-only:start\nz\n# template-only:end\n";
     expect(removeTemplateOnly(text)).toEqual({ ok: true, text: "k\n", removed: 5 });
   });
 

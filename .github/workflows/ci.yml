@@ -27,12 +27,41 @@ jobs:
           node-version-file: package.json
           cache: pnpm
 
+      # The Template-name guard: a CLI App generated from the CLI Template must run
+      # `pnpm init:project <name>`. Skipped in the Template itself. It needs only Node and git, so
+      # it runs before the install. See "Starting a new CLI App" in README.md.
+      - name: Fail if the Template name is left over
+        if: github.repository != 'loganhuskins/typescript-cli-template'
+        run: node scripts/check-template-name.ts
+
       - run: pnpm install --frozen-lockfile
 
       # The same gate as local work, so CI cannot drift from package.json.
       - run: pnpm check:full
         env:
           CI: "true"
+
+  # template-only:start
+  # Template only (setup removes this job) and not part of `pnpm check:full`, which every CLI App
+  # runs: sets up a fresh copy of HEAD and runs that CLI App's own check:full and renamed command.
+  setup:
+    if: github.repository == 'loganhuskins/typescript-cli-template'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm test:setup
+  # template-only:end
 
   # Creates or resets the triage labels, which a template does not copy into a new CLI App. The
   # list is the single source of truth. See docs/agents/triage-labels.md.

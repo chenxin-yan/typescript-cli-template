@@ -97,7 +97,9 @@ function linesMatching(root: string, pattern: RegExp, skip: ReadonlySet<string>)
     .flatMap(([file, text]) =>
       text
         .split("\n")
-        .flatMap((line, index) => (pattern.test(line) ? [`${file}:${index + 1}: ${line.trim()}`] : [])),
+        .flatMap((line, index) =>
+          pattern.test(line) ? [`${file}:${index + 1}: ${line.trim()}`] : [],
+        ),
     );
 }
 
@@ -125,7 +127,9 @@ describe("setup on a fresh copy of HEAD", () => {
     expect(runGuard(app).status).toBe(1);
 
     const output = step("node", ["scripts/init-project.ts", NAME], app);
-    expect(output).toContain(`package.json:2\n  - "name": "${TEMPLATE_NAME}",\n  + "name": "${NAME}",`);
+    expect(output).toContain(
+      `package.json:2\n  - "name": "${TEMPLATE_NAME}",\n  + "name": "${NAME}",`,
+    );
     expect(output).toContain(`  + "${NAME}": "src/cli.ts"`);
     expect(output).toContain(`README.md:1\n  - # ${TEMPLATE_NAME}\n  + # ${NAME}`);
     expect(output).toContain(`AGENTS.md:1\n  - # ${TEMPLATE_NAME}\n  + # ${NAME}`);
@@ -155,9 +159,7 @@ describe("setup on a fresh copy of HEAD", () => {
     expect(readFileSync(join(app, ".github/workflows/ci.yml"), "utf8")).not.toMatch(/\n {2}setup:/);
 
     // Nothing but the exempt files names the Template, and the guard agrees.
-    expect(
-      linesMatching(app, new RegExp(TEMPLATE_NAME), new Set(KEEPS_TEMPLATE_NAME)),
-    ).toEqual([]);
+    expect(linesMatching(app, new RegExp(TEMPLATE_NAME), new Set(KEEPS_TEMPLATE_NAME))).toEqual([]);
     expect(runGuard(app).status).toBe(0);
 
     // A repeat with the same name changes nothing; a different name is an error.
@@ -181,7 +183,11 @@ describe("setup on a fresh copy of HEAD", () => {
     const command = join(binDir, NAME);
     expect(statSync(command).isFile() || existsSync(command)).toBe(true);
     const pathed = (args: string[]) =>
-      run("env", [`PATH=${nodeDir}${delimiter}${process.env["PATH"] ?? ""}`, command, ...args], app);
+      run(
+        "env",
+        [`PATH=${nodeDir}${delimiter}${process.env["PATH"] ?? ""}`, command, ...args],
+        app,
+      );
     expect(pathed(["slug", "make", "Hello, World!"]).out).toBe("hello-world\n");
     expect(pathed(["--version"]).out).toContain(NAME);
     expect(pathed(["--help"]).out).toContain(NAME);

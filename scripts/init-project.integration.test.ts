@@ -63,7 +63,9 @@ describe("pnpm init:project <name>", () => {
     });
     expect(read("README.md")).toContain("# my-tool\n");
     expect(read("AGENTS.md")).toBe("# my-tool\n\nMentions my-tool once.\n");
-    expect(result.out).toContain(`package.json:2\n  - "name": "${TEMPLATE_NAME}",\n  + "name": "my-tool",`);
+    expect(result.out).toContain(
+      `package.json:2\n  - "name": "${TEMPLATE_NAME}",\n  + "name": "my-tool",`,
+    );
     expect(result.out).toContain(`README.md:1\n  - # ${TEMPLATE_NAME}\n  + # my-tool`);
     expect(result.out).toContain("AGENTS.md:3");
   });
@@ -73,7 +75,8 @@ describe("pnpm init:project <name>", () => {
     expect(existsSync(join(dir, "scripts/template"))).toBe(false);
     expect(existsSync(join(dir, "scripts/fresh-copy.setup.test.ts"))).toBe(false);
     expect(existsSync(join(dir, ".github/workflows/drift.yml"))).toBe(false);
-    expect(JSON.parse(read("package.json")).scripts).toEqual({ check: "x" });
+    expect(JSON.parse(read("package.json"))).toMatchObject({ scripts: { check: "x" } });
+    expect(read("package.json")).not.toContain("check:shared");
     expect(read("README.md")).not.toContain("Template only");
     expect(read("README.md")).toContain("keep\n\nend\n");
     expect(read("vitest.config.ts")).toBe("const b = 2;\n");
