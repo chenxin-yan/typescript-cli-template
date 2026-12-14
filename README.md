@@ -1,0 +1,49 @@
+# typescript-cli-template
+
+A GitHub template repository for command-line tools written in TypeScript. Its tooling is the tooling of `typescript-app-template`, the template for web apps: the same pinned versions, the same lint rules and the same strict TypeScript flags. Decisions are recorded in `docs/adr/`.
+
+## Stack
+
+- Node 26, pnpm 12, TypeScript 7 (strict), run by Node directly with no build step (ADR 0002)
+- Zod 4 for validation
+- Vitest for tests
+- Oxlint (type-aware) and Oxfmt for lint and format, Fallow and ast-grep for analysis
+
+All dependencies are pinned to exact versions.
+
+## Prerequisites
+
+- [mise](https://mise.jdx.dev/getting-started.html), activated in your shell. It is the one supported way to get Node and pnpm: `mise.toml` pins Node 26.13.1 (the `engines.node` field in `package.json`) and pnpm 12.23.0 (the `packageManager` field), and `mise install` installs both.
+
+`scripts/doctor` checks the machine: mise and the Node and pnpm versions. It prints the fix for each failed check and exits non-zero. It is a shell script, so it runs when pnpm itself is broken.
+
+## Quick start
+
+```sh
+mise install
+pnpm install --frozen-lockfile
+scripts/doctor
+pnpm check      # format check, lint, typecheck, unit tests
+```
+
+Run `pnpm check:full` before opening a pull request.
+
+## Scripts
+
+| Script                           | Does                                                        |
+| -------------------------------- | ----------------------------------------------------------- |
+| `pnpm check`                     | Format check, lint, typecheck and unit tests, while working |
+| `pnpm check:full`                | `check`, then Fallow, before a pull request                 |
+| `pnpm format`, `pnpm lint:fix`   | Rewrite files (the checks never do)                         |
+| `pnpm format:check`, `pnpm lint` | Check the format and the lint rules without changing a file |
+| `pnpm typecheck`                 | Type-check every TypeScript file, the scripts included      |
+| `pnpm test`, `pnpm test:unit`    | Tests (Vitest, `*.test.ts`)                                 |
+| `pnpm fallow`, `pnpm ast-grep`   | Code analysis                                               |
+
+## Shared configuration
+
+`config/oxlint.base.json`, `config/tsconfig.base.json`, `config/ast-grep/sgconfig.yml`, `scripts/doctor` and `mise.toml` are copied unchanged from `typescript-app-template`. Do not edit them here: change them there first. The root `.oxlintrc.json` and `tsconfig.json` extend the two bases and hold what only a command-line tool needs.
+
+## CI
+
+`.github/workflows/ci.yml` runs on pull requests and pushes to `main`: a frozen-lockfile install, then `pnpm check:full`, the same gate as local work. Its `labels` job creates the triage labels on every push to `main`.
