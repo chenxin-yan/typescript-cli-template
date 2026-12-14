@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push cancels the older run on any ref but main.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: package.json
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The same gate as local work, so CI cannot drift from package.json.
+      - run: pnpm check:full
+        env:
+          CI: "true"
+
+  # Creates or resets the triage labels, which a template does not copy into a new CLI App. The
+  # list is the single source of truth. See docs/agents/triage-labels.md.
+  labels:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Create or reset each label
+        run: |
+          while IFS='|' read -r name color description; do
+            gh label create "$name" --force --color "$color" --description "$description" < /dev/null
+          done <<'EOF'
+          needs-triage|D93F0B|Maintainer needs to evaluate this issue
+          needs-info|FBCA04|Waiting on reporter for more information
+          ready-for-agent|0E8A16|Fully specified, ready for an AFK agent
+          ready-for-human|1D76DB|Requires human implementation
+          wontfix|FFFFFF|Will not be actioned
+          EOF
