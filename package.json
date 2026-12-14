@@ -2,6 +2,7 @@
   "name": "typescript-cli-template",
   "version": "0.0.0",
   "private": true,
+  "description": "A command-line tool written in TypeScript",
   "type": "module",
   "scripts": {
     "format": "oxfmt --write .",
@@ -9,14 +10,17 @@
     "lint": "oxlint --deny-warnings .",
     "lint:fix": "oxlint --fix --deny-warnings .",
     "typecheck": "tsc --noEmit",
-    "test": "pnpm test:unit",
+    "test": "pnpm test:unit && pnpm test:integration",
     "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
     "fallow": "fallow --config config/.fallowrc.json",
     "ast-grep": "ast-grep",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit",
-    "check:full": "pnpm check && pnpm fallow"
+    "check:full": "pnpm check && pnpm test:integration && pnpm fallow"
   },
   "dependencies": {
+    "@crustjs/core": "0.8.0",
+    "@crustjs/extensions": "0.8.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
