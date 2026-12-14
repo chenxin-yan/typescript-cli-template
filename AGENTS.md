@@ -18,6 +18,7 @@ Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `package
 
 - Setup: install [mise](https://mise.jdx.dev/getting-started.html) and run `mise install`; it is the only supported way to get Node and pnpm. `scripts/doctor` checks the machine (mise, Node, pnpm) and prints the fix for each failure. Run it first when node or pnpm misbehaves. It is a shell script because pnpm may be the broken tool.
 - `pnpm check` while working: format check, lint, glossary check, type check and unit tests. `pnpm check:full` before opening a PR: `check`, then the integration tests and Fallow. CI runs `pnpm check:full` itself, so a step added to the script runs everywhere.
+- `pnpm install:bin` and `pnpm uninstall:bin` link and unlink the command under `~/.local/bin` (`--dir <directory>` to change; tests always pass a temporary one). They read the command name from `bin` in `package.json` and never touch a file they did not create (ADR 0002).
 - Mutating scripts are named apart from checks: `format`, `lint:fix`. A check never rewrites a file.
 - Run tools through their scripts, which carry the config paths (`config/`).
 - The type check, Oxlint and Oxfmt cover every TypeScript file, the scripts included, not only `src/`.
@@ -65,6 +66,10 @@ The paths below are copied unchanged from the web Template (`typescript-app-temp
 | `docs/agents/` (every file)                                     | `AGENTS.md`                                                       |
 | `.claude/agents/`, `.claude/hooks/`, `.claude/settings.json`    | none                                                              |
 | `mise.toml`, `.worktreeinclude`, `config/ast-grep/sgconfig.yml` | none                                                              |
+
+The manifest is `scripts/template/shared-files.json`: exactly the paths above and the web Template commit the copies came from. `pnpm check:shared` compares the working tree with that commit and fails, naming each file, on any difference or any file missing on either side; `--source <path>` reads a local web Template checkout instead of GitHub. It is Template-only machinery: everything under `scripts/template/` (manifest, check, their tests and the git fixture helper) is removed together by the setup command, and uses only Node, no installed dependencies. The check is not part of `check:full`, because it reaches GitHub.
+
+`pnpm check:drift` (`scripts/template/check-drift.ts`, run daily by `.github/workflows/drift.yml`, which opens or updates one issue) compares the Shared files and the exact versions of every dependency in both `package.json` files, plus the Node and pnpm pins, with the web Template's `main`; a dependency only one template lists is not drift. It is Template-only too, and not part of `check:full`.
 
 Not shared, and kept in step with the web Template by hand: `.oxfmtrc.json`, `.gitignore` (the block above the web Template's "Web app only" marker), `config/.fallowrc.json`, `config/ast-grep/rules/` (the glossary rule holds this repository's own avoided terms), `docs/development/worktrees.md` and `docs/development/analysis.md`.
 

@@ -1,0 +1,18 @@
+{
+  "repository": "loganhuskins/typescript-app-template",
+  "commit": "d7e7ef92909adb5f1110e43475dced49d4397f3e",
+  "paths": [
+    "config/oxlint.base.json",
+    "config/tsconfig.base.json",
+    "scripts/doctor",
+    "scripts/worktree-new",
+    "docs/development/coding-standards.md",
+    "docs/agents/",
+    ".claude/agents/",
+    ".claude/hooks/",
+    ".claude/settings.json",
+    "mise.toml",
+    ".worktreeinclude",
+    "config/ast-grep/sgconfig.yml"
+  ]
+}

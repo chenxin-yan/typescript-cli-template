@@ -3,8 +3,13 @@
   "version": "0.0.0",
   "private": true,
   "description": "A command-line tool written in TypeScript",
+  "bin": {
+    "typescript-cli-template": "src/cli.ts"
+  },
   "type": "module",
   "scripts": {
+    "install:bin": "node scripts/install-bin.ts",
+    "uninstall:bin": "node scripts/uninstall-bin.ts",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "lint": "oxlint --deny-warnings .",
@@ -14,6 +19,8 @@
     "test": "pnpm test:unit && pnpm test:integration",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
+    "check:shared": "node scripts/template/check-shared.ts",
+    "check:drift": "node scripts/template/check-drift.ts",
     "fallow": "fallow --config config/.fallowrc.json",
     "ast-grep": "ast-grep",
     "check": "pnpm format:check && pnpm lint && pnpm lint:glossary && pnpm typecheck && pnpm test:unit",
