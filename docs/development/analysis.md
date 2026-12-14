@@ -37,4 +37,4 @@ pnpm ast-grep run --pattern 'readFileSync($PATH)' --rewrite 'readFileSync($PATH,
 - It checks declarations only (variables, functions, parameters, classes, types, properties, methods, object keys), so a library's own names such as `testInfo.project` pass. Silence a name you cannot change with `// ast-grep-ignore: glossary-avoided-terms` on the line above; `vitest.config.ts` does this for Vitest's `projects` option.
 - It matches one word of a camelCase, snake_case or UPPER_CASE name, so `projectName` fails and `projection` passes.
 - It covers single-word terms. A multi-word avoided term (`sample app`) is not checked. `src/lib/glossary-avoided-terms.test.ts` fails when the rule's word list and the glossary's drift apart, so add a new avoided word to both.
-- The rule file is this repository's own and is not a Shared file: it holds this glossary's terms. `config/ast-grep/sgconfig.yml` is a Shared file; it parses `.ts` files with the TSX grammar so one rule covers both.
+- The rule file holds this glossary's terms. `config/ast-grep/sgconfig.yml` parses `.ts` files with the TSX grammar so one rule covers both.

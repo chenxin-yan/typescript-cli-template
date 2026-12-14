@@ -17,6 +17,18 @@ All dependencies are pinned to exact versions.
 
 `scripts/doctor` checks the machine: mise and the Node and pnpm versions. It prints the fix for each failed check and exits non-zero. It is a shell script, so it runs when pnpm itself is broken.
 
+<!-- template-only:start -->
+
+## Starting a new CLI App
+
+1. On GitHub, choose "Use this template" on this repository and create the CLI App's repository. Clone it.
+2. Run `pnpm init:project <name>` in the clone, **before** `pnpm install`: it needs only Node, no installed dependencies. `<name>` is lowercase letters, digits and single hyphens (`my-tool`). Without a name it asks for one in a terminal (or with `--interactive`).
+3. Setup replaces the Template's name in `package.json` (the package name and the command name in `bin`), the `README.md` title and the `AGENTS.md` title, and prints every line it changed. It removes everything only the Template needs (`scripts/template/`, the sync, check and setup-test scripts, `.github/workflows/drift.yml` and the CI `setup` job) and writes `config/setup.json`, the setup record. Review it with `git diff`, then commit.
+4. Run `pnpm install`, then `pnpm check:full`. To start without the Example feature, see "Removing the Example feature" in `AGENTS.md`.
+
+Running setup again with the same name changes nothing; with another name it is an error. Until it has run, CI fails in every repository but this one (the Template-name guard). `pnpm test:setup` sets up a fresh copy of `HEAD` and runs that CLI App's `check:full` and its renamed command; it is slow and runs in the Template-only `setup` CI job.
+<!-- template-only:end -->
+
 ## Quick start
 
 ```sh
@@ -53,23 +65,35 @@ Both take `--dir <directory>` in place of `~/.local/bin` (`pnpm install:bin --di
 
 ## Scripts
 
-| Script                           | Does                                                          |
-| -------------------------------- | ------------------------------------------------------------- |
-| `pnpm install:bin`               | Link the command into `~/.local/bin` (`--dir` to change)      |
-| `pnpm uninstall:bin`             | Remove that link (`--dir` to change)                          |
-| `pnpm check`                     | Format check, lint, glossary check, typecheck, unit tests     |
-| `pnpm check:full`                | `check`, integration tests, Fallow, before a pull request     |
-| `pnpm check:shared`              | Template only: compare the Shared files with the web Template |
-| `pnpm check:drift`               | Template only: compare with the web Template's `main`         |
-| `pnpm sync:shared`               | Template only, rewrites files: copy the Shared files again    |
-| `pnpm format`, `pnpm lint:fix`   | Rewrite files (the checks never do)                           |
-| `pnpm format:check`, `pnpm lint` | Check the format and the lint rules without changing a file   |
-| `pnpm lint:glossary`             | Reject names that use a term `GLOSSARY.md` says to avoid      |
-| `pnpm typecheck`                 | Type-check every TypeScript file, the scripts included        |
-| `pnpm test`                      | The unit tests, then the integration tests                    |
-| `pnpm test:unit`                 | Unit tests (Vitest, `*.test.ts`)                              |
-| `pnpm test:integration`          | The real command as a subprocess (`*.integration.test.ts`)    |
-| `pnpm fallow`, `pnpm ast-grep`   | Code analysis                                                 |
+| Script                           | Does                                                        |
+| -------------------------------- | ----------------------------------------------------------- |
+| `pnpm install:bin`               | Link the command into `~/.local/bin` (`--dir` to change)    |
+| `pnpm uninstall:bin`             | Remove that link (`--dir` to change)                        |
+| `pnpm check`                     | Format check, lint, glossary check, typecheck, unit tests   |
+| `pnpm check:full`                | `check`, integration tests, Fallow, before a pull request   |
+| `pnpm format`, `pnpm lint:fix`   | Rewrite files (the checks never do)                         |
+| `pnpm format:check`, `pnpm lint` | Check the format and the lint rules without changing a file |
+| `pnpm lint:glossary`             | Reject names that use a term `GLOSSARY.md` says to avoid    |
+| `pnpm typecheck`                 | Type-check every TypeScript file, the scripts included      |
+| `pnpm test`                      | The unit tests, then the integration tests                  |
+| `pnpm test:unit`                 | Unit tests (Vitest, `*.test.ts`)                            |
+| `pnpm test:integration`          | The real command as a subprocess (`*.integration.test.ts`)  |
+| `pnpm fallow`, `pnpm ast-grep`   | Code analysis                                               |
+
+<!-- template-only:start -->
+
+Template-only scripts, which setup removes:
+
+| Script              | Does                                                              |
+| ------------------- | ----------------------------------------------------------------- |
+| `pnpm test:setup`   | Set up a fresh copy of `HEAD` and run that CLI App's `check:full` |
+| `pnpm check:shared` | Compare the Shared files with the web Template                    |
+| `pnpm check:drift`  | Compare with the web Template's `main`                            |
+| `pnpm sync:shared`  | Rewrites files: copy the Shared files again                       |
+
+<!-- template-only:end -->
+
+<!-- template-only:start -->
 
 ## Shared configuration
 
@@ -88,9 +112,18 @@ Not shared, and kept in step by hand: `README.md`, `AGENTS.md`, `CLAUDE.md`, `GL
 To try an uncommitted web Template change in both templates, run `pnpm sync:shared --source <path>` with no `--commit`: it copies the checkout's files as they are on disk and records the checkout's `HEAD` in the manifest, which is the commit the edit sits on, not one that holds it. Check it with `pnpm check:shared --source <path> --working-tree`; the plain check fails until the change is committed there and synced again by commit. Do not commit a manifest recorded this way.
 
 Everything under `scripts/template/` is Template-only: a CLI App generated from this template does not keep it.
+<!-- template-only:end -->
 
 ## CI
 
 `.github/workflows/ci.yml` runs on pull requests and pushes to `main`: a frozen-lockfile install, then `pnpm check:full`, the same gate as local work. Its `labels` job creates the triage labels on every push to `main`.
 
+<!-- template-only:start -->
+
+Two more pieces are Template-only. The `setup` job runs `pnpm test:setup` and is skipped in any other repository. The Template-name guard (`scripts/check-template-name.ts`, a step of the `check` job) runs in every repository but the CLI Template and fails, naming each file and line, while the Template's name is still present: it is how CI reminds you to run setup. It needs only Node and git.
+<!-- template-only:end -->
+
+<!-- template-only:start -->
+
 `pnpm check:drift` is the check the scheduled `Drift` workflow runs (`.github/workflows/drift.yml`, daily and by hand, only in the CLI Template, no secret beyond the default token). It compares the Shared files with the web Template's `main`, not the manifest's commit, and compares the exact versions of every dependency both `package.json` files list plus the Node and pnpm pins (`mise.toml`, `engines.node`, `packageManager`). A dependency only one template lists is not drift. It names each differing file and each differing version with both values, and exits 1 on any difference. On failure the workflow opens one issue, `Drift from the web Template`, and a later failure rewrites that issue's body instead of opening another; it does not close the issue when drift is gone. `--source <path>` reads a local checkout, and `--ref <branch>` a branch other than `main`. Both are Template-only.
+<!-- template-only:end -->

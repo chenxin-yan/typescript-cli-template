@@ -8,6 +8,7 @@
   },
   "type": "module",
   "scripts": {
+    "init:project": "node scripts/init-project.ts",
     "install:bin": "node scripts/install-bin.ts",
     "uninstall:bin": "node scripts/uninstall-bin.ts",
     "format": "oxfmt --write .",
@@ -19,6 +20,7 @@
     "test": "pnpm test:unit && pnpm test:integration",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
+    "test:setup": "vitest run --project setup",
     "check:shared": "node scripts/template/check-shared.ts",
     "check:drift": "node scripts/template/check-drift.ts",
     "sync:shared": "node scripts/template/sync-shared.ts",
