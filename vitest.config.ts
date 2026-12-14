@@ -12,6 +12,14 @@ export default defineConfig({
           name: "unit",
           // Matches the hook tests under `.claude/hooks/` as well as the App's own.
           include: ["**/*.test.ts"],
+          exclude: [...exclude, "**/*.integration.test.ts"],
+        },
+      },
+      {
+        test: {
+          name: "integration",
+          // Process-boundary tests: each starts the real script or Command as a subprocess.
+          include: ["**/*.integration.test.ts"],
           exclude,
         },
       },

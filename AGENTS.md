@@ -56,6 +56,8 @@ The paths below are copied unchanged from the web Template (`typescript-app-temp
 | `.claude/agents/`, `.claude/hooks/`, `.claude/settings.json`    | none                                                              |
 | `mise.toml`, `.worktreeinclude`, `config/ast-grep/sgconfig.yml` | none                                                              |
 
+The manifest is `scripts/template/shared-files.json`: exactly the paths above and the web Template commit the copies came from. `pnpm check:shared` compares the working tree with that commit and fails, naming each file, on any difference or any file missing on either side; `--source <path>` reads a local web Template checkout instead of GitHub. It is Template-only machinery: everything under `scripts/template/` (manifest, check, their tests and the git fixture helper) is removed together by the setup command, and uses only Node, no installed dependencies. The check is not part of `check:full`, because it reaches GitHub.
+
 Not shared, and kept in step with the web Template by hand: `.oxfmtrc.json`, `.gitignore` (the block above the web Template's "Web app only" marker), `config/.fallowrc.json`, `config/ast-grep/rules/` (the glossary rule holds this repository's own avoided terms), `docs/development/worktrees.md` and `docs/development/analysis.md`.
 
 ## Testing
