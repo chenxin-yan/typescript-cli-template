@@ -5,6 +5,8 @@ import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { KEEPS_TEMPLATE_NAME, TEMPLATE_NAME } from "./setup.ts";
 
+const CI = ".github/workflows/ci.yml";
+
 const entry = resolve(import.meta.dirname, "check-template-name.ts");
 
 let dir: string;
@@ -54,7 +56,20 @@ describe("the Template-name guard", () => {
     expect(guard({ [path]: `${TEMPLATE_NAME}\n`, "README.md": "# my-tool\n" }).status).toBe(0);
   });
 
-  it("exempts no other file, Shared files included", () => {
+  it("lets the CI workflow name the Template in its github.repository conditions only", () => {
+    const condition = `    if: github.repository != '${TEMPLATE_NAME}'\n`;
+    expect(guard({ [CI]: condition, "README.md": "# my-tool\n" }).status).toBe(0);
+  });
+
+  it("fails on any other line of the CI workflow that names the Template", () => {
+    const condition = `    if: github.repository != '${TEMPLATE_NAME}'\n`;
+    const result = guard({ [CI]: `# built from ${TEMPLATE_NAME}\n${condition}` });
+    expect(result.status).toBe(1);
+    expect(result.err).toContain(`${CI}:1:# built from ${TEMPLATE_NAME}`);
+    expect(result.err).not.toContain(`${CI}:2:`);
+  });
+
+  it("exempts no other file, docs/agents included", () => {
     const result = guard({ "docs/agents/domain.md": `${TEMPLATE_NAME}\n` });
     expect(result.status).toBe(1);
   });

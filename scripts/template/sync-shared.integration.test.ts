@@ -1,11 +1,12 @@
-import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { spawnSync, type SpawnSyncOptions } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   commitAll,
   createFixtureRepo,
   makeTempDir,
+  redirectGithub,
   removeFixtures,
   writeFiles,
   type Files,
@@ -49,8 +50,8 @@ function advanceSource(source: string): string {
   return commitAll(source, "advance");
 }
 
-function run(script: string, args: string[]) {
-  const result = spawnSync("node", [script, ...args], { encoding: "utf8" });
+function run(script: string, args: string[], options: SpawnSyncOptions = {}) {
+  const result = spawnSync("node", [script, ...args], { encoding: "utf8", ...options });
   return { stdout: result.stdout, stderr: result.stderr, status: result.status };
 }
 
@@ -164,6 +165,48 @@ describe("sync-shared", () => {
     const result = run(syncScript, ["--root", root]);
     expect(result.status).toBe(2);
     expect(result.stderr).toContain("--commit");
+  });
+
+  it("removes a folder the sync empties when --root is relative", () => {
+    const { dir: source, commit } = createFixtureRepo({ "docs/keep.md": "keep\n" });
+    const root = makeTempDir();
+    writeFiles(root, { "docs/keep.md": "keep\n", "docs/sub/gone.md": "gone\n" });
+    writeFiles(root, {
+      [manifestPath]: JSON.stringify({
+        repository: "example/web-template",
+        commit,
+        paths: ["docs/"],
+      }),
+    });
+
+    const result = run(syncScript, ["--source", source, "--root", `./${basename(root)}`], {
+      cwd: dirname(root),
+    });
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("docs/sub/gone.md: removed");
+    expect(existsSync(join(root, "docs/sub"))).toBe(false);
+    expect(existsSync(join(root, "docs/keep.md"))).toBe(true);
+  });
+
+  it("removes the temporary directory of a GitHub source when it fails after opening it", () => {
+    const { dir: source, commit } = createFixtureRepo(oldFiles, { executable });
+    const root = makeTempDir();
+    writeFiles(root, oldFiles, { executable });
+    writeFiles(root, {
+      [manifestPath]: JSON.stringify({
+        repository: "example/web-template",
+        commit,
+        paths: ["mise.toml", "not-in-the-source.txt"],
+      }),
+    });
+    const { env, tmp } = redirectGithub("example/web-template", source);
+
+    const result = run(syncScript, ["--commit", commit, "--root", root], { env });
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("not-in-the-source.txt");
+    expect(readdirSync(tmp)).toEqual([]);
   });
 
   it("exits 2 on an unknown flag", () => {

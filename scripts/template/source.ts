@@ -14,20 +14,26 @@ export type SourceLocation =
   /** A local checkout's files as they are on disk, uncommitted edits included; the commit is ignored. */
   | { kind: "working-tree"; path: string };
 
-type SourceFile = { path: string; executable: boolean };
+/** A file in a Shared-file listing: its path and whether its executable bit is set. */
+export type SharedFile = { path: string; executable: boolean };
+
+/** Whether a file mode has any executable bit. */
+export function isExecutable(mode: number): boolean {
+  return (mode & 0o111) !== 0;
+}
 
 export type Source = {
   /** The full commit the source was opened at, whether it was given as a commit or a branch name. */
   commit: string;
   /** Every file the commit holds at `entry`: the file itself, or all files under a `dir/` entry. */
-  list(entry: string): SourceFile[];
+  list(entry: string): SharedFile[];
   /** A file's bytes at the commit. */
   read(path: string): Uint8Array;
   /** Removes anything the source created on disk. */
   close(): void;
 };
 
-type OpenResult = { ok: true; source: Source } | { ok: false; error: string };
+type OpenResult = { ok: true; source: Source } | { ok: false; message: string };
 
 function git(dir: string, args: string[]): Buffer {
   return execFileSync("git", ["-C", dir, ...args], {
@@ -67,12 +73,12 @@ function sourceOf(dir: string, commit: string, close: () => void): Source {
 export function resolveLocalCommit(
   path: string,
   revision: string,
-): { ok: true; commit: string } | { ok: false; error: string } {
+): { ok: true; commit: string } | { ok: false; message: string } {
   try {
     const commit = git(path, ["rev-parse", "--verify", `${revision}^{commit}`]);
     return { ok: true, commit: commit.toString().trim() };
   } catch (error) {
-    return { ok: false, error: `commit ${revision} is not in ${path}: ${failure(error)}` };
+    return { ok: false, message: `commit ${revision} is not in ${path}: ${failure(error)}` };
   }
 }
 
@@ -91,7 +97,7 @@ function workingTreeSource(dir: string, commit: string): Source {
       ]).toString();
       return [...new Set(output.split("\0").filter((line) => line !== ""))]
         .filter((path) => existsSync(join(dir, path)))
-        .map((path) => ({ path, executable: (statSync(join(dir, path)).mode & 0o111) !== 0 }));
+        .map((path) => ({ path, executable: isExecutable(statSync(join(dir, path)).mode) }));
     },
     read(path) {
       return readFileSync(join(dir, path));
@@ -134,7 +140,7 @@ export function openSource(location: SourceLocation, ref: string): OpenResult {
     close();
     return {
       ok: false,
-      error: `cannot fetch commit ${ref} from github.com/${location.repository}: ${failure(error)}`,
+      message: `cannot fetch commit ${ref} from github.com/${location.repository}: ${failure(error)}`,
     };
   }
   return { ok: true, source: sourceOf(dir, commit, close) };

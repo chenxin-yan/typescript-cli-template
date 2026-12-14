@@ -25,7 +25,10 @@ const FILES: Record<string, string> = {
   ".github/workflows/ci.yml": "name: CI\n",
   ".github/workflows/drift.yml": "name: Drift\n",
   "scripts/template/check-shared.ts": "",
+  "scripts/template/manifest.ts": "",
   "scripts/fresh-copy.setup.test.ts": "",
+  "scripts/setup.test.ts": "",
+  "scripts/init-project.integration.test.ts": "",
 };
 
 let dir: string;
@@ -74,6 +77,8 @@ describe("pnpm init:project <name>", () => {
     const result = setup(["my-tool"]);
     expect(existsSync(join(dir, "scripts/template"))).toBe(false);
     expect(existsSync(join(dir, "scripts/fresh-copy.setup.test.ts"))).toBe(false);
+    expect(existsSync(join(dir, "scripts/setup.test.ts"))).toBe(false);
+    expect(existsSync(join(dir, "scripts/init-project.integration.test.ts"))).toBe(false);
     expect(existsSync(join(dir, ".github/workflows/drift.yml"))).toBe(false);
     expect(JSON.parse(read("package.json"))).toMatchObject({ scripts: { check: "x" } });
     expect(read("package.json")).not.toContain("check:shared");
@@ -83,7 +88,20 @@ describe("pnpm init:project <name>", () => {
     expect(result.out).toContain("deleted scripts/template");
     expect(result.out).toContain("deleted .github/workflows/drift.yml");
     expect(result.out).toContain("package.json: removed script check:shared");
-    expect(result.out).toContain("README.md: removed 4 Template-only line(s)");
+    expect(result.out).toContain("deleted scripts/template/check-shared.ts");
+    expect(result.out).toContain("deleted scripts/template/manifest.ts");
+    expect(result.out).toContain("deleted scripts/setup.test.ts");
+    expect(result.out).toContain("deleted scripts/init-project.integration.test.ts");
+  });
+
+  it("prints every line it removes from marked text, with its path and line number", () => {
+    const result = setup(["my-tool"]);
+    expect(result.out).toContain(
+      "README.md:5\n  - <!-- template-only:start -->\n  - Template only\n  - <!-- template-only:end -->\n  - ",
+    );
+    expect(result.out).toContain(
+      "vitest.config.ts:1\n  - // template-only:start\n  - const a = 1;\n  - // template-only:end",
+    );
   });
 
   it("writes the setup record", () => {
@@ -115,6 +133,25 @@ describe("pnpm init:project <name>", () => {
     expect(result.err).toContain("lowercase letters, digits and single hyphens");
     expect(read("package.json")).toBe(FILES["package.json"]);
     expect(existsSync(join(dir, "config/setup.json"))).toBe(false);
+  });
+
+  it("is an error that changes nothing when package.json scripts holds a non-string value", () => {
+    const broken = JSON.stringify({ name: TEMPLATE_NAME, scripts: { check: 1 } });
+    writeFileSync(join(dir, "package.json"), broken);
+    const result = setup(["my-tool"]);
+    expect(result.status).toBe(1);
+    expect(result.err).toContain("scripts");
+    expect(read("package.json")).toBe(broken);
+    expect(existsSync(join(dir, "scripts/template"))).toBe(true);
+  });
+
+  it("says why the setup record is invalid", () => {
+    mkdirSync(join(dir, "config"));
+    writeFileSync(join(dir, "config/setup.json"), '{"name":3}');
+    const result = setup(["my-tool"]);
+    expect(result.status).toBe(1);
+    expect(result.err).toContain("config/setup.json is not a valid setup record");
+    expect(result.err).toContain("`name` must be a string");
   });
 
   it("is a usage error without a name when there is no terminal", () => {

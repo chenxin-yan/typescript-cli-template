@@ -1,9 +1,11 @@
 import { spawnSync } from "node:child_process";
+import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   createFixtureRepo,
   makeTempDir,
+  redirectGithub,
   removeFixtures,
   writeFiles,
   type Files,
@@ -49,8 +51,8 @@ function setUp(treeFiles: Files = {}): Setup {
   return { source, root };
 }
 
-function drift(args: string[]) {
-  const result = spawnSync("node", [script, ...args], { encoding: "utf8" });
+function drift(args: string[], env: NodeJS.ProcessEnv = process.env) {
+  const result = spawnSync("node", [script, ...args], { encoding: "utf8", env });
   return { stdout: result.stdout, stderr: result.stderr, status: result.status };
 }
 
@@ -115,12 +117,44 @@ describe("check-drift", () => {
     expect(result.stdout).toContain("zod");
   });
 
-  it("fails with a message when the source has no main", () => {
+  it("exits 3, not the drift code, when the source has no main", () => {
     const { root } = setUp();
     const { dir: otherSource } = createFixtureRepo({ "README.md": "other\n" });
     const result = drift(["--source", otherSource, "--root", root, "--ref", "nope"]);
-    expect(result.status).toBe(1);
+    expect(result.status).toBe(3);
     expect(result.stderr).toContain("nope");
+  });
+
+  it("exits 3 when the manifest is invalid", () => {
+    const { source, root } = setUp({ "scripts/template/shared-files.json": "{}" });
+    const result = drift(["--source", source, "--root", root]);
+    expect(result.status).toBe(3);
+    expect(result.stderr).toContain("shared-files.json");
+  });
+
+  it("exits 3 when the web Template has no package.json to compare", () => {
+    const { dir: source } = createFixtureRepo({ ...webFiles, "package.json": "not json" });
+    const { root } = setUp();
+    const result = drift(["--source", source, "--root", root]);
+    expect(result.status).toBe(3);
+    expect(result.stderr).toContain("package.json");
+  });
+
+  it("removes the temporary directory of a GitHub source whether it finds drift or not", () => {
+    const { dir: source } = createFixtureRepo(webFiles);
+    const clean = setUp();
+    const drifted = setUp({ "docs/agents/domain.md": "# Changed\n" });
+    const broken = setUp({ "package.json": "not json" });
+    const cases = [
+      { root: clean.root, status: 0 },
+      { root: drifted.root, status: 1 },
+      { root: broken.root, status: 3 },
+    ];
+    for (const { root, status } of cases) {
+      const { env, tmp } = redirectGithub("example/web-template", source);
+      expect(drift(["--root", root], env).status).toBe(status);
+      expect(readdirSync(tmp)).toEqual([]);
+    }
   });
 
   it("exits 2 on an unknown flag", () => {

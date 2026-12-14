@@ -16,22 +16,22 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join, relative } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { KEEPS_TEMPLATE_NAME, TEMPLATE_NAME } from "./setup.ts";
+import { mayNameTemplate, TEMPLATE_NAME } from "./setup.ts";
 
 const NAME = "setup-suite-tool";
 
 // What a set-up App must not mention: the Template-only machinery that setup removed.
 const REMOVED_MACHINERY =
   /check:shared|sync:shared|check:drift|test:setup|scripts\/template|shared-files|drift\.yml|\.setup\.test|template-only|check-shared|sync-shared|check-drift|git-fixture|Shared files?\b|manifest/i;
-// The setup command, its tests and the guard stay in every App and name what setup removes.
+// The setup command's source and the guard stay in every App and name what setup removes. Their
+// tests do not: setup removes the setup command's own tests, so nothing else is exempt.
 const SETUP_FILES = new Set([
   "scripts/init-project.ts",
-  "scripts/init-project.integration.test.ts",
   "scripts/setup.ts",
-  "scripts/setup.test.ts",
   "scripts/check-template-name.ts",
-  "scripts/check-template-name.integration.test.ts",
 ]);
+// What an App's README and AGENTS must not say: that it came from a template, or from which one.
+const TEMPLATE_LINK = /typescript-app-template|template repository|CLI Template|web Template/i;
 const SKIPPED_FOLDERS = new Set(["node_modules"]);
 
 const repoRoot = process.cwd();
@@ -90,15 +90,20 @@ function treeOf(root: string): Record<string, string> {
   );
 }
 
-/** Each line, outside the given files, that matches the pattern, as `file:line: text`. */
-function linesMatching(root: string, pattern: RegExp, skip: ReadonlySet<string>): string[] {
+/** Each line of the given files (all files when none are given) that matches, as `file:line: text`. */
+function linesMatching(
+  root: string,
+  pattern: RegExp,
+  keep: (file: string, line: string) => boolean,
+  only?: readonly string[],
+): string[] {
   return Object.entries(treeOf(root))
-    .filter(([file]) => !skip.has(file))
+    .filter(([file]) => only === undefined || only.includes(file))
     .flatMap(([file, text]) =>
       text
         .split("\n")
         .flatMap((line, index) =>
-          pattern.test(line) ? [`${file}:${index + 1}: ${line.trim()}`] : [],
+          pattern.test(line) && !keep(file, line) ? [`${file}:${index + 1}: ${line.trim()}`] : [],
         ),
     );
 }
@@ -148,18 +153,32 @@ describe("setup on a fresh copy of HEAD", () => {
       "scripts/template",
       ".github/workflows/drift.yml",
       "scripts/fresh-copy.setup.test.ts",
+      "scripts/setup.test.ts",
+      "scripts/init-project.integration.test.ts",
     ]) {
       expect(existsSync(join(app, path))).toBe(false);
     }
     for (const script of ["check:shared", "sync:shared", "check:drift", "test:setup"]) {
       expect(pkg.scripts).not.toHaveProperty(script);
     }
-    expect(linesMatching(app, REMOVED_MACHINERY, SETUP_FILES)).toEqual([]);
+    expect(linesMatching(app, REMOVED_MACHINERY, (file) => SETUP_FILES.has(file))).toEqual([]);
     expect(readFileSync(join(app, "vitest.config.ts"), "utf8")).not.toContain("setup");
-    expect(readFileSync(join(app, ".github/workflows/ci.yml"), "utf8")).not.toMatch(/\n {2}setup:/);
+    const ci = readFileSync(join(app, ".github/workflows/ci.yml"), "utf8");
+    expect(ci).not.toMatch(/\n {2}setup:/);
+    expect(ci).not.toMatch(/\n {2}shared:/);
 
-    // Nothing but the exempt files names the Template, and the guard agrees.
-    expect(linesMatching(app, new RegExp(TEMPLATE_NAME), new Set(KEEPS_TEMPLATE_NAME))).toEqual([]);
+    // The README and AGENTS.md describe a CLI App, with no link back to a template.
+    expect(linesMatching(app, TEMPLATE_LINK, () => false, ["README.md", "AGENTS.md"])).toEqual([]);
+    for (const file of ["README.md", "AGENTS.md"]) {
+      expect(readFileSync(join(app, file), "utf8")).toContain(
+        "A command-line tool written in TypeScript",
+      );
+    }
+
+    // Nothing but the exempt files and lines names the Template, and the guard agrees.
+    expect(
+      linesMatching(app, new RegExp(TEMPLATE_NAME), (file, line) => mayNameTemplate(file, line)),
+    ).toEqual([]);
     expect(runGuard(app).status).toBe(0);
 
     // A repeat with the same name changes nothing; a different name is an error.

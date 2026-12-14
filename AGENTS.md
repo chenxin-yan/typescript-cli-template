@@ -1,10 +1,22 @@
 # typescript-cli-template
 
-The CLI Template: a public starting point for command-line tools written in TypeScript (see `GLOSSARY.md` for terms such as CLI Template, CLI App, web Template, Command, Example feature). One CLI App at the root, its code in `src/`. Decisions live in `docs/adr/`.
+A command-line tool written in TypeScript (see `GLOSSARY.md` for terms such as CLI App, Command, Example feature). One CLI App at the root, its code in `src/`. Decisions live in `docs/adr/`.
+
+<!-- template-only:start -->
+
+This repository is the CLI Template: the public starting point CLI Apps are generated from. The terms CLI Template and web Template are in `GLOSSARY.md`.
+
+<!-- template-only:end -->
 
 ## Stack
 
-Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `packageManager` in `package.json`), TypeScript 7 (strict), Crust for Commands (ADR 0001), Zod 4, Vitest, Oxlint (type-aware), Oxfmt, Fallow, ast-grep. Node runs the TypeScript source directly: there is no build step and no build tool (ADR 0002). Every dependency is pinned to an exact version, the same version the web Template pins when both use it. Never add ESLint, Prettier or Biome (web Template ADR 0002).
+Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `packageManager` in `package.json`), TypeScript 7 (strict), Crust for Commands (ADR 0001), Zod 4, Vitest, Oxlint (type-aware), Oxfmt, Fallow, ast-grep. Node runs the TypeScript source directly: there is no build step and no build tool (ADR 0002). Every dependency is pinned to an exact version. Never add ESLint, Prettier or Biome.
+
+<!-- template-only:start -->
+
+In the CLI Template a pinned version is the same version the web Template pins when both use it, and ESLint, Prettier and Biome are ruled out by web Template ADR 0002.
+
+<!-- template-only:end -->
 
 ## Working rules
 
@@ -41,7 +53,7 @@ Node 26 and pnpm 12 (pinned by `mise.toml`, matching `engines.node` and `package
 - Exit code 0 is success, 1 is an expected failure, 2 is a usage error (unknown Command, missing argument, invalid flag). A Command group run with no subcommand prints help and exits 0.
 - A usage error prints one line (`Error: ...`), a blank line and the help of the Command it was meant for, all on stderr (`src/lib/usage-errors.ts`).
 - An expected failure is returned as a result and printed without a stack trace. Only bugs throw.
-- Colour is off when stdout is not a terminal or `NO_COLOR` is set. Crust's help and the usage on a usage error follow it; bold and dim text remain in a terminal under `NO_COLOR`, which is not a colour.
+- Colour is off when the stream a text is written to is not a terminal, or `NO_COLOR` is set: the usage on a usage error goes to stderr and follows stderr (`src/lib/usage-errors.ts`). Crust's help follows it too; bold and dim text remain in a terminal under `NO_COLOR`, which is not a colour.
 
 ## Removing the Example feature
 
@@ -56,11 +68,11 @@ The Example feature is `src/features/slug/` (the `slug` group with its `make` an
 
 ## Setup and the Template-name guard
 
-A CLI App is generated from the CLI Template with "Use this template", then `pnpm init:project <name>` (`scripts/init-project.ts`, logic in `scripts/setup.ts`; with no name it asks, given a terminal or `--interactive`). It runs before `pnpm install`: Node only, no dependencies. It replaces the Template's name in `package.json` (the package name and the `bin` command), the `README.md` title and the `AGENTS.md` title, prints every line it changed, deletes `scripts/template/`, `scripts/fresh-copy.setup.test.ts` and `.github/workflows/drift.yml`, removes the `check:shared`, `sync:shared`, `check:drift` and `test:setup` scripts, removes the text between a pair of start and end marker comments (the word `template-only`, a colon, then `start` or `end`, in the comment syntax of the file) from the files `MARKED_FILES` lists in `scripts/setup.ts`, and writes `config/setup.json`, the setup record. The same name again changes nothing; a different name is an error. Everything that setup removes is listed in `scripts/setup.ts`; add new Template-only text between markers, never outside them.
+A CLI App is generated from the CLI Template with "Use this template", then `pnpm init:project <name>` (`scripts/init-project.ts`, logic in `scripts/setup.ts`; with no name it asks, given a terminal or `--interactive`). It runs before `pnpm install`: Node only, no dependencies. It replaces the Template's name in `package.json` (the package name and the `bin` command), the `README.md` title and the `AGENTS.md` title, and prints every line it changed or removed (with its path and line number), every file it deleted and every script it dropped; deletes `scripts/template/`, `scripts/fresh-copy.setup.test.ts`, the setup command's own tests (`scripts/setup.test.ts` and `scripts/init-project.integration.test.ts`) and `.github/workflows/drift.yml`, removes the `check:shared`, `sync:shared`, `check:drift` and `test:setup` scripts, removes the text between a pair of start and end marker comments (the word `template-only`, a colon, then `start` or `end`, in the comment syntax of the file) from the files `MARKED_FILES` lists in `scripts/setup.ts`, and writes `config/setup.json`, the setup record. The same name again changes nothing; a different name is an error. Everything that setup removes is listed in `scripts/setup.ts`; add new Template-only text between markers, never outside them.
 
 `pnpm test:setup` (`scripts/fresh-copy.setup.test.ts`, the `setup` Vitest project) exports `HEAD` to a fresh folder, sets it up, installs and runs that App's `pnpm check:full` and its renamed command. It is slow, tests `HEAD` (commit first), and is not part of `check` or `check:full`. CI runs it in the Template-only `setup` job.
 
-The Template-name guard is `scripts/check-template-name.ts`: it fails, naming each file and line, while a tracked file other than those in `KEEPS_TEMPLATE_NAME` still names the Template. CI runs it in every repository but the CLI Template.
+The Template-name guard is `scripts/check-template-name.ts`: it fails, naming each file and line, while a tracked file still names the Template, except `scripts/setup.ts` (`KEEPS_TEMPLATE_NAME`) and the `github.repository` conditions in `.github/workflows/ci.yml` (`KEEPS_TEMPLATE_LINES`). CI runs it in every repository but the CLI Template.
 <!-- template-only:end -->
 
 <!-- template-only:start -->
@@ -80,9 +92,9 @@ The paths below are copied unchanged from the web Template (`typescript-app-temp
 | `.claude/agents/`, `.claude/hooks/`, `.claude/settings.json`    | none                                                              |
 | `mise.toml`, `.worktreeinclude`, `config/ast-grep/sgconfig.yml` | none                                                              |
 
-The manifest is `scripts/template/shared-files.json`: exactly the paths above and the web Template commit the copies came from. `pnpm check:shared` compares the working tree with that commit and fails, naming each file, on any difference or any file missing on either side; `--source <path>` reads a local web Template checkout instead of GitHub. It is Template-only machinery: everything under `scripts/template/` (manifest, check, their tests and the git fixture helper) is removed together by the setup command, and uses only Node, no installed dependencies. The check is not part of `check:full`, because it reaches GitHub.
+The manifest is `scripts/template/shared-files.json`: exactly the paths above and the web Template commit the copies came from. `pnpm check:shared` compares the working tree with that commit and fails, naming each file, on any difference or any file missing on either side; `--source <path>` reads a local web Template checkout instead of GitHub. It is Template-only machinery: everything under `scripts/template/` (manifest, commands, their tests and the git fixture helper) is removed together by the setup command, and uses only Node, no installed dependencies. The check is not part of `check:full`, because it reaches GitHub; CI runs it in the Template-only `shared` job instead.
 
-`pnpm check:drift` (`scripts/template/check-drift.ts`, run daily by `.github/workflows/drift.yml`, which opens or updates one issue) compares the Shared files and the exact versions of every dependency in both `package.json` files, plus the Node and pnpm pins, with the web Template's `main`; a dependency only one template lists is not drift. It is Template-only too, and not part of `check:full`.
+`pnpm check:drift` (`scripts/template/check-drift.ts`, run daily by `.github/workflows/drift.yml`, which opens or updates one issue) compares the Shared files and the exact versions of every dependency in both `package.json` files, plus the Node and pnpm pins, with the web Template's `main`; a dependency only one template lists is not drift. It exits 0 for no drift, 1 for drift, 2 for a usage error and 3 when the comparison could not be made (a file or the web Template cannot be read); the workflow opens or updates the issue on 1 only and otherwise just fails the run. It is Template-only too, and not part of `check:full`.
 
 To take a web Template change: merge it there, run `pnpm sync:shared --commit <full hash>` (`--source <path>` for a local checkout; with no `--commit` it copies uncommitted files and records the checkout's `HEAD`, so check it with `pnpm check:shared --source <path> --working-tree` and never commit that manifest), then `pnpm check:shared`. `sync:shared` rewrites files, so it is named apart from the checks and `check` never runs it. A manifest path missing in the source is an error that names it and changes nothing.
 
@@ -95,7 +107,7 @@ Not shared, and kept in step with the web Template by hand: `.oxfmtrc.json`, `.g
 - No mocks. Nothing inside the process is mocked or injected.
 - A test states what a user of the Command observes. It does not assert on which internal function ran or on the framework's parsed-argument objects, so it survives a change of framework.
 - Write the test first and watch it fail.
-- The hooks under `.claude/hooks/` keep the tests they have in the web Template; the unit tests run them.
+- The hooks under `.claude/hooks/` keep their own tests; the unit tests run them.
 
 ## Agent skills
 

@@ -10,9 +10,12 @@ export type Manifest = {
   paths: string[];
 };
 
-type ParseResult = { ok: true; manifest: Manifest } | { ok: false; error: string };
+/** A full 40-character commit hash. */
+export const COMMIT_HASH = /^[0-9a-f]{40}$/;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+type ParseResult = { ok: true; manifest: Manifest } | { ok: false; message: string };
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -31,34 +34,34 @@ export function parseManifest(text: string): ParseResult {
   try {
     data = JSON.parse(text);
   } catch {
-    return { ok: false, error: "the manifest is not valid JSON" };
+    return { ok: false, message: "the manifest is not valid JSON" };
   }
   if (!isRecord(data)) {
-    return { ok: false, error: "the manifest must be a JSON object" };
+    return { ok: false, message: "the manifest must be a JSON object" };
   }
 
   const { repository, commit, paths } = data;
   if (typeof repository !== "string" || !/^[\w.-]+\/[\w.-]+$/.test(repository)) {
-    return { ok: false, error: "`repository` must be a string like owner/name" };
+    return { ok: false, message: "`repository` must be a string like owner/name" };
   }
-  if (typeof commit !== "string" || !/^[0-9a-f]{40}$/.test(commit)) {
-    return { ok: false, error: "`commit` must be a full 40-character commit hash" };
+  if (typeof commit !== "string" || !COMMIT_HASH.test(commit)) {
+    return { ok: false, message: "`commit` must be a full 40-character commit hash" };
   }
   if (!Array.isArray(paths) || paths.length === 0) {
-    return { ok: false, error: "`paths` must be a non-empty list" };
+    return { ok: false, message: "`paths` must be a non-empty list" };
   }
 
   const checked: string[] = [];
   for (const path of paths) {
     if (typeof path !== "string") {
-      return { ok: false, error: "`paths` must hold only strings" };
+      return { ok: false, message: "`paths` must hold only strings" };
     }
     const problem = pathProblem(path);
     if (problem !== undefined) {
-      return { ok: false, error: `\`paths\` entry "${path}" ${problem}` };
+      return { ok: false, message: `\`paths\` entry "${path}" ${problem}` };
     }
     if (checked.includes(path)) {
-      return { ok: false, error: `\`paths\` lists "${path}" twice` };
+      return { ok: false, message: `\`paths\` lists "${path}" twice` };
     }
     checked.push(path);
   }
