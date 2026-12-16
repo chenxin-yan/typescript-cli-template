@@ -1,5 +1,5 @@
-import { CrustError, defineExtension } from "@crustjs/core";
-import { renderHelp } from "@crustjs/extensions";
+import { CrustError, defineExtension, type ValidationErrorDetails } from "crustjs";
+import { renderHelp } from "crustjs/extensions";
 import { env } from "./env.ts";
 
 /** The first line of a message, ending in a full stop or a question mark. */
@@ -8,7 +8,7 @@ function oneLine(message: string): string {
   return /[.?!]$/.test(first) ? first : `${first}.`;
 }
 
-type Issue = { readonly message: string; readonly path: string };
+type Issue = ValidationErrorDetails["issues"][number];
 
 /**
  * One line for a failed argument or flag. A Zod schema that owns an argument reports a missing
@@ -31,9 +31,7 @@ function issueLine(issue: Issue, given: (argument: string) => boolean): string {
 /**
  * Reports a usage error (an unknown Command, a wrong flag, a missing or invalid argument) as one
  * line, a blank line and the usage of the Command it was meant for, all on stderr. Crust ends
- * the run with exit code 2. List `didYouMean()` before this extension so its suggestion is part
- * of the message. The usage is coloured only when stderr is a terminal and the environment
- * allows colour.
+ * the run with exit code 2.
  */
 export const usageErrors = defineExtension("app:usage-errors").onError((error, context) => {
   if (
@@ -42,17 +40,15 @@ export const usageErrors = defineExtension("app:usage-errors").onError((error, c
   ) {
     return undefined;
   }
-  const issue = error.is("VALIDATION") ? error.details?.issues[0] : undefined;
-  const line =
-    issue === undefined
-      ? oneLine(error.message)
-      : issueLine(issue, (argument) => context.args[argument] !== undefined);
   return async () => {
+    // Read the message after every onError hook has run, including didYouMean().
+    const issue = error.is("VALIDATION") ? error.details?.issues[0] : undefined;
+    const line =
+      issue === undefined
+        ? oneLine(error.message)
+        : issueLine(issue, (argument) => context.args[argument] !== undefined);
     const usage = await renderHelp(context.command, context.commandPath, {
-      output: {
-        isTTY: context.stderr.isTTY && env.colour,
-        ...(context.stderr.columns === undefined ? {} : { columns: context.stderr.columns }),
-      },
+      output: { isTTY: context.stderr.isTTY && env.colour, columns: context.stderr.columns },
     });
     context.stderr(`Error: ${line}\n\n${usage}`);
   };

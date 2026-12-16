@@ -1,4 +1,4 @@
-import { defineCommand } from "@crustjs/core";
+import { defineCommand } from "crustjs";
 import type { CommandResult } from "../../../lib/command-result.ts";
 import { slugOf } from "../slug.ts";
 import { slugText } from "./make-input.ts";

@@ -4,6 +4,9 @@ allowBuilds:
   fallow: false
 minimumReleaseAgeExclude:
   - fallow@3.51.0
+  - crustjs@0.10.0
 permissions:
+  crustjs:
+    skills: false
   fallow:
     skills: false
