@@ -46,7 +46,7 @@ export const usageErrors = defineExtension("app:usage-errors").onError((error, c
     const line =
       issue === undefined
         ? oneLine(error.message)
-        : issueLine(issue, (argument) => context.args[argument] !== undefined);
+        : issueLine(issue, (argument) => context.input.args[argument] !== undefined);
     const usage = await renderHelp(context.command, context.commandPath, {
       output: { isTTY: context.stderr.isTTY && env.colour, columns: context.stderr.columns },
     });

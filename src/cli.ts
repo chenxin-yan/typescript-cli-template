@@ -6,16 +6,19 @@ import { slugCommand } from "./features/slug/slug-command.ts";
 import { commandResultSchema, toProcessOutput } from "./lib/command-result.ts";
 import { usageErrors } from "./lib/usage-errors.ts";
 
-// A Command returns a `CommandResult` and writes nothing itself. Crust hands the returned value
-// to this hook untyped, so it is parsed here; help, version and usage errors return none.
-let resultExitCode = 0;
-const printResult = defineExtension("app:print-result").postRun(({ stdout, stderr }, outcome) => {
-  if (outcome.status === "completed" && outcome.result !== undefined) {
-    const output = toProcessOutput(commandResultSchema.parse(outcome.result));
-    stdout.write(output.stdout);
-    stderr.write(output.stderr);
-    resultExitCode = output.exitCode;
+// Crust passes the result as unknown, so validate it once at the entry point.
+const printResult = defineExtension("app:print-result").onResult((result) => {
+  if (result === undefined) {
+    return undefined;
   }
+  const output = toProcessOutput(commandResultSchema.parse(result));
+  return {
+    exitCode: output.exitCode,
+    print({ stdout, stderr }) {
+      stdout.write(output.stdout);
+      stderr.write(output.stderr);
+    },
+  };
 });
 
 const app = new Crust(packageJson.name, {
@@ -25,7 +28,4 @@ const app = new Crust(packageJson.name, {
   .extend(version(), help(), didYouMean(), usageErrors, printResult)
   .add(slugCommand);
 
-// A Command's expected failure must not override a failure from Crust itself.
-if ((await execute(app)) === 0) {
-  process.exitCode = resultExitCode;
-}
+await execute(app);

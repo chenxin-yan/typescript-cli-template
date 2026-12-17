@@ -30,7 +30,7 @@
     "check:full": "pnpm check && pnpm test:integration && pnpm fallow"
   },
   "dependencies": {
-    "crustjs": "0.11.0",
+    "crustjs": "0.12.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
