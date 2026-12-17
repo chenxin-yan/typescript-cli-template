@@ -186,8 +186,8 @@ importers:
   .:
     dependencies:
       crustjs:
-        specifier: 0.10.0
-        version: 0.10.0(typescript@7.0.2)
+        specifier: 0.11.0
+        version: 0.11.0(typescript@7.0.2)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -923,8 +923,8 @@ packages:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
     engines: {node: '>=18'}
 
-  crustjs@0.10.0:
-    resolution: {integrity: sha512-jyThlpxqhCIJ/Ph6PFPkm5Iq/4z/anyleLQyDm051SUmP0oIowlKaDQObWvVBudlecq0dVf4WKOQjcO+olMeuw==}
+  crustjs@0.11.0:
+    resolution: {integrity: sha512-MfeHE39s0pyYsfKcEmxG8z2IrI0x7EWn6N8lRFDxChOIlcLPJ+8u0bQr4eSSY9DdjVIvQTiXpU8nTKD+n5Cc6A==}
     engines: {bun: '>=1.4.0', node: '>=24'}
     peerDependencies:
       typescript: '>=5.9.0'
@@ -1611,7 +1611,7 @@ snapshots:
 
   chai@6.3.0: {}
 
-  crustjs@0.10.0(typescript@7.0.2):
+  crustjs@0.11.0(typescript@7.0.2):
     dependencies:
       '@crustjs/format': 0.1.0(typescript@7.0.2)
       '@crustjs/progress': 0.4.1(typescript@7.0.2)

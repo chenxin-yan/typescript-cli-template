@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { Crust, defineExtension } from "crustjs";
+import { Crust, defineExtension, execute } from "crustjs";
 import { didYouMean, help, version } from "crustjs/extensions";
 import packageJson from "../package.json" with { type: "json" };
 import { slugCommand } from "./features/slug/slug-command.ts";
@@ -26,6 +26,6 @@ const app = new Crust(packageJson.name, {
   .add(slugCommand);
 
 // A Command's expected failure must not override a failure from Crust itself.
-if ((await app.execute()) === 0) {
+if ((await execute(app)) === 0) {
   process.exitCode = resultExitCode;
 }
